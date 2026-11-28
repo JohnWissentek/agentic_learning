@@ -19,7 +19,10 @@ from attendance_audit_integration import mail_sender
 from attendance_audit_integration.config import settings
 from attendance_audit_integration.db import get_db_connection
 from attendance_audit_integration.geo import calculate_haversine_distance
-from attendance_audit_integration.holiday import is_workday_db
+from attendance_audit_integration.holiday import (
+    is_employee_scheduled_workday,
+    is_workday_db,
+)
 from attendance_audit_integration.logger import get_logger
 from attendance_audit_integration.services.roster_sync import sync_employee_roster
 from attendance_audit_integration.wecom_api import wecom_client
@@ -697,6 +700,9 @@ def run_daily_audit(target_date: date) -> dict:
                                 )
                                 security_status = "打卡位置待核实"
 
+            # 个人化排班判定（如赵勇成每周仅周二/三/四上班，周一/周五视为公休，不计旷工）
+            emp_is_workday = is_employee_scheduled_workday(target_date, name, is_workday)
+
             # Reconcile punches against workday expectations（PRD v0.5 §4.2-1 动态工时）
             if has_full_day_leave:
                 status = "leave" if not is_anomaly else status
@@ -707,7 +713,7 @@ def run_daily_audit(target_date: date) -> dict:
             elif has_full_day_outing:
                 status = "outing" if not is_anomaly else status
                 total_normal += 1
-            elif is_workday:
+            elif emp_is_workday:
                 total_expected += 1
                 if not is_anomaly:
                     if not punches:

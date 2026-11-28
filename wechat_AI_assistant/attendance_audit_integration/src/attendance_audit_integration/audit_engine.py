@@ -25,6 +25,8 @@ from datetime import date
 from attendance_audit_integration.compensatory import decide_compensatory_accrual  # noqa: F401
 from attendance_audit_integration.geo import calculate_haversine_distance  # noqa: F401
 from attendance_audit_integration.holiday import (  # noqa: F401
+    is_employee_overtime_comp_day,
+    is_employee_scheduled_workday,
     is_statutory_holiday,
     is_workday_db,
     seed_national_holidays,

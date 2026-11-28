@@ -79,6 +79,41 @@ def is_statutory_holiday(target_date: date, cursor=None) -> bool:
             conn.close()
 
 
+def is_employee_scheduled_workday(
+    target_date: date,
+    employee_name: str,
+    base_is_workday: bool,
+) -> bool:
+    """判断指定员工在 target_date 是否为排班应出勤日。
+
+    - 未配置个性化排班的员工：直接沿用国家/公司日历 base_is_workday；
+    - 配置了 CUSTOM_WORKDAYS_BY_NAME 的员工（如赵勇成仅周二/三/四上班）：
+      若遇法定节假日（base_is_workday=False）仍免考勤；正常工作日仅当星期几落在其排班集合内才需出勤。
+    """
+    custom_days = settings.CUSTOM_WORKDAYS_BY_NAME.get(employee_name)
+    if custom_days is None:
+        return base_is_workday
+    if not base_is_workday:
+        return False
+    return target_date.weekday() in custom_days
+
+
+def is_employee_overtime_comp_day(
+    target_date: date,
+    employee_name: str,
+    base_is_workday: bool,
+    is_statutory: bool,
+) -> bool:
+    """判断员工在 target_date 加班/工作是否属于可转调休的非排班日。
+
+    - 法定节假日（is_statutory=True）依法计加班费，严禁转调休（E5）；
+    - 否则凡不属于该员工排班工作日（含周末及自定义排班员工的非排班工作日，如赵勇成的周一/周五）均可转调休。
+    """
+    if is_statutory:
+        return False
+    return not is_employee_scheduled_workday(target_date, employee_name, base_is_workday)
+
+
 def seed_national_holidays(year: int) -> dict:
     """用 chinesecalendar 库一次性填充某年节假日（种子数据，之后手动维护）。"""
     try:

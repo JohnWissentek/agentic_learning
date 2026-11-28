@@ -120,6 +120,12 @@ class Settings:
     EXCLUDED_NAMES: list[str] = ["徐宏玮", "杨丽丽"]
     EXCLUDED_USERIDS: list[str] = ["XuHongWei", "YangLiLi"]
 
+    # 特殊排班员工工作日定义（0=周一 .. 6=周日；未列入者默认跟随国家工作日）
+    # 赵勇成：每周仅周二、周三、周四上班，周一/周五及周末（非法定节假日）加班可倒休
+    CUSTOM_WORKDAYS_BY_NAME: dict[str, tuple[int, ...]] = {
+        "赵勇成": (1, 2, 3),
+    }
+
     # ── 金蝶云星空只读接入（F15；可选——缺失时交叉审计降级跳过）──
     KINGDEE_BASE_URL: str = os.getenv("KINGDEE_BASE_URL", "")
     KINGDEE_ACCT_ID: str = os.getenv("KINGDEE_ACCT_ID", "")
