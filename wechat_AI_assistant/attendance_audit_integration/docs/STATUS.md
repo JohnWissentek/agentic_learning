@@ -81,8 +81,10 @@
     - **Slice 1**：`config.py` 注入 5 个真实审批模板 ID、6 个启用汇报模板 ID 与真实假期 ID（`1=年假/2=事假/3=病假/4=调休假`）；`wecom_api.py` 补齐 `fetch_approval_ids` 分页拉取，修复汇报接口为官方两步 `oa/journal/get_record_list` + `get_record_detail`；`services/daily_audit.py` 新增 `parse_approval_detail`、`sync_real_approvals`、`parse_journal_detail`（自动识别《现场技术支持工作报告》客户手写签名并幂等写入 `service_reports`，打通 F5 真实数据）。
     - **Slice 2**：`wecom_api.py` 新增只读假期接口 `fetch_vacation_corp_conf` / `fetch_user_vacation_quota`；新建 `services/vacation_audit.py` 同步真实余额并检出调休堆积（仅发 PM 禁发本人）、年假偏高、离职残留余额与病假 0 限额风险；接线 `audit_engine.py`、`cli.py`（`vacation-audit`）与 `docs/ARCHITECTURE.md` §3.0a/§3.5。
     - **Slice 3**：`services/daily_audit.py` 新增 `compute_approved_offset_hours`（同时识别请假与外出审批折抵）、`sync_single_approval`、`sync_period_approvals_and_reports`；升级 `main.py` 回调详情补全与 `POST /audit/vacation`；升级 `cli.py monthly --sync` 月审前置同步。
-- **验证**：全套 96 项测试全绿 + `check_traceability.py` 83/83 1:1 对齐 + `ruff check`（新增/改动文件）零错误。
-- **下一步**：负责人按 `docs/AUDIT_AND_UPGRADE_PLAN.md` §五完成企微后台 P0 手动操作（为 `Hermes Agent` 勾选「汇报」API 权限），随后安排部署与实弹验证。
+- **验证**：
+  - 本地：全套 96 项测试全绿 + `check_traceability.py` 83/83 1:1 对齐 + `ruff check` 零逻辑/命名错误。
+  - 阿里云 ECS（`39.104.202.152`）：修复 `Dockerfile` Debian bullseye EOL 问题、规避 8000 端口冲突改绑 `127.0.0.1:8088:8000` 并部署 `wecom-attendance-app:v0.7`；实弹干跑验证通过：`sync-roster` 同步 16 名在职员工并自动置离职 3 人为 `inactive`；`vacation-audit --no-email` 精确匹配后台余额（王旭 219.5h / 石志同 64.7h / 李文颖 40h / 牛海庆 38.5h）；近 7 天拉取打卡 193 条；近 30 天首次打通拉取真实审批 94 单（出差 28/请假 33/外出 11/加班 9 通过）与 6 类真实汇报 153 份（含《现场技术支持工作报告》40 份）；加固 `logger.py` 屏蔽 `httpx` URL 明文日志防 `corpsecret`/`access_token` 泄露。
+- **下一步**：① 周一与同事核对企微「假期余额」（离职残留与王旭 219.5h 等期初余额）；② 确认开启生产定时任务（当前 ECS `crontab` 尚无考勤定时任务，需确认启用时刻与 `TEST_MODE` 策略）。
 
 ### 2026-11-13（init：系统提示词收到工作区根，Python 环境改到根目录 `.venv`）
 - **做了什么**：核对子目录系统提示词后直接删除，没有并入根目录。`attendance_audit_integration/.cursor`、`.agent` 与根目录对应文件内容相同；`.claude/skills/mvp-dev-framework` 与根目录 `.cursor/skills/mvp-dev-framework` 相同；`.codex/AGENTS.md`、包内 `AGENTS.md`、`CLAUDE.md` 都是根目录 `AGENTS.md` 与 `.cursor`/`.agent` 的复述或指针。其他子目录没有同类提示词。根目录 `.cursor`、`.agent`、`.env` 保留。业务包 `.env` 保留。在工作区根用 Python 3.14.8 建立 `.venv`。随后按人的要求删掉仅为指定解释器而加的 `.vscode`。按 `github_push setup` 把提交钩子装到 `attendance_audit_integration/tools/git-hooks/commit-msg`；`core.hooksPath` 已指向该目录，级别检查仍在同目录的 `prepare-commit-msg`。

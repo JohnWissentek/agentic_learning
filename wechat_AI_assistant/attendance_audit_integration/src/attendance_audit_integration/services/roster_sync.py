@@ -91,6 +91,17 @@ def sync_employee_roster() -> list[str]:
             if row:
                 synced_userids.append(row[0])
 
+        # 企微通讯录中已移除的离职人员自动标记为 inactive，避免日审误报或假期查询刷 60111
+        if synced_userids:
+            cursor.execute(
+                """
+                UPDATE employees
+                SET status = 'inactive'
+                WHERE status = 'active' AND NOT (wecom_userid = ANY(%s));
+                """,
+                (synced_userids,),
+            )
+
         conn.commit()
         cursor.close()
         logger.info("Synced %d employees from WeCom + JSON roster", len(synced_userids))

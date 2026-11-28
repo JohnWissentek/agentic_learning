@@ -11,18 +11,9 @@ ENV PYTHONUNBUFFERED=1
 # source tree (not the installed copy) is what actually runs.
 ENV PYTHONPATH=/app/src
 
-# Configure Aliyun mirrors for ultra-fast apt-get install inside China
-RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list && \
-    sed -i 's/security.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list
-
-RUN apt-get update && apt-get install -y \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Dependencies now come from pyproject.toml (requirements.txt was retired when
-# the project moved to the code_dev_audit_framework scaffolding, see
-# docs/archive/requirements_txt_pre_v2.txt).
+# All runtime dependencies in pyproject.toml (including psycopg2-binary,
+# pydantic-core, pycryptodome) ship prebuilt Linux wheels; no apt gcc/libpq-dev
+# needed (avoids Debian bullseye-security EOL 404s).
 COPY pyproject.toml .
 COPY src/ /app/src/
 RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ .

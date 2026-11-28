@@ -473,7 +473,7 @@ def parse_journal_detail(raw_report: dict) -> dict | None:
         )
         if "签名" in title_text or "签字" in title_text:
             val = ctrl.get("value") or {}
-            files = val.get("files") or []
+            files = (val.get("files") or []) + (val.get("wedrive_files") or [])
             if files:
                 is_customer_signed = True
                 first_file = files[0] if isinstance(files[0], dict) else {}
@@ -481,6 +481,7 @@ def parse_journal_detail(raw_report: dict) -> dict | None:
                     first_file.get("file_url")
                     or first_file.get("url")
                     or first_file.get("file_id")
+                    or first_file.get("fileid")
                 )
             elif (val.get("text") or "").strip():
                 is_customer_signed = True

@@ -45,6 +45,10 @@ def _init_root(log_file: str = "app.log") -> None:
     file_handler.setFormatter(logging.Formatter(_FILE_FMT))
     root.addHandler(file_handler)
 
+    # 屏蔽 httpx/httpcore 默认 INFO/DEBUG URL 日志，防止 corpsecret 与 access_token 明文入日志
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+
     _INITIALIZED = True
 
 
