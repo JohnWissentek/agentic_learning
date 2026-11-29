@@ -9,6 +9,7 @@ from attendance_audit_integration.audit_engine import audit_engine
 from attendance_audit_integration.config import validate
 from attendance_audit_integration.db import init_db
 from attendance_audit_integration.logger import get_logger
+from attendance_audit_integration.schemas import AuditTriggerType
 
 logger = get_logger(__name__)
 
@@ -75,6 +76,29 @@ def main() -> None:
         help="Pre-sync cycle approvals, journal reports, and vacation balances from WeCom.",
     )
 
+    aw_parser = subparsers.add_parser(
+        "agentic-weekly",
+        help="Run v3 read-only Agentic Weekly Audit (Monday 09:00 / holiday auto-shift).",
+    )
+    aw_parser.add_argument("--date", type=str, default=None, help="Reference date YYYY-MM-DD.")
+    aw_parser.add_argument(
+        "--auto-holiday-shift",
+        action="store_true",
+        help="Only run on Monday or first non-holiday workday of the week.",
+    )
+    aw_parser.add_argument("--force", action="store_true", help="Force run regardless of weekday.")
+    aw_parser.add_argument("--no-email", action="store_true", help="Skip sending email.")
+    aw_parser.add_argument("--no-llm", action="store_true", help="Disable LLM fallback mode.")
+
+    am_parser = subparsers.add_parser(
+        "agentic-monthly",
+        help="Run v3 read-only Agentic Monthly Finance Audit (25th 20:00).",
+    )
+    am_parser.add_argument("--date", type=str, default=None, help="Reference date YYYY-MM-DD.")
+    am_parser.add_argument("--force", action="store_true", help="Force run on any day of month.")
+    am_parser.add_argument("--no-email", action="store_true", help="Skip sending email.")
+    am_parser.add_argument("--no-llm", action="store_true", help="Disable LLM fallback mode.")
+
     args = parser.parse_args()
 
     if not args.command:
@@ -139,6 +163,27 @@ def main() -> None:
             )
             cross_result = run_expense_cross_audit(cycle_start, cycle_end)
             logger.info("Expense cross audit complete: %s", cross_result)
+        elif args.command in ("agentic-weekly", "agentic-monthly"):
+            trig = (
+                AuditTriggerType.WEEKLY_MONDAY
+                if args.command == "agentic-weekly"
+                else AuditTriggerType.MONTHLY_25TH
+            )
+            ref_d = date.fromisoformat(args.date) if args.date else date.today()
+            res = audit_engine.run_live_agentic_audit(
+                trigger_type=trig,
+                reference_date=ref_d,
+                force_run=bool(args.force),
+                send_email=not bool(args.no_email),
+                use_llm=not bool(args.no_llm),
+            )
+            logger.info(
+                "%s complete: skipped=%s md=%s xlsx=%s",
+                args.command,
+                res.get("skipped"),
+                res.get("markdown_path"),
+                res.get("excel_path"),
+            )
     except Exception as exc:
         logger.error("Error executing command '%s': %s", args.command, exc)
         sys.exit(1)

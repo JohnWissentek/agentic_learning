@@ -10,8 +10,10 @@
 | 路径 | 说明 |
 |---|---|
 | [`docs/ATTENDANCE_AUDIT_RULES_CHECKLIST.md`](docs/ATTENDANCE_AUDIT_RULES_CHECKLIST.md) | 考勤审核与评估规则总纲及可量化检查清单（基于 14 份 2026-08-21 正式制度，55 条大白话版） |
-| [`docs/AGENTIC_WORKFLOW_DESIGN.md`](docs/AGENTIC_WORKFLOW_DESIGN.md) | 考勤智能体工作流技术方案（Python 算账验钞 + 单脑大模型研判 + UML 2.5 Draw.io 图纸） |
-| [`docs/PRD.md`](docs/PRD.md) | 产品需求与业务规则（唯一事实来源，v0.7） |
+| [`docs/RULES_EXECUTION_MATRIX.md`](docs/RULES_EXECUTION_MATRIX.md) | 55 条规则落地分工与 5 层计算联动说明（23 条 Python 硬算 + 18 条大模型研判 + 14 条线下） |
+| [`docs/AGENTIC_WORKFLOW_DESIGN.md`](docs/AGENTIC_WORKFLOW_DESIGN.md) | 考勤智能体工作流技术方案（v3 纯只读精简版 + UML 2.5 Draw.io 图纸） |
+| [`docs/report_templates/REPORT_TEMPLATE_SPEC.md`](docs/report_templates/REPORT_TEMPLATE_SPEC.md) | 标准审计报表 5 板块规范 + 中文 PDF 主附件 / 6 表 Excel / Markdown 模板与英文邮件规则 |
+| [`docs/PRD.md`](docs/PRD.md) | 产品需求与业务规则（唯一事实来源，v0.8.1） |
 | [`docs/AUDIT_AND_UPGRADE_PLAN.md`](docs/AUDIT_AND_UPGRADE_PLAN.md) | 现网实盘审计报告、6 大根因缺陷与两阶段升级方案（含手动操作清单） |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 系统架构图、模块依赖与失败策略 |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | 部署、真实表结构、CLI/Cron 与运维手册 |

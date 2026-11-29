@@ -1,18 +1,21 @@
 # 部署与运维指南（DEPLOYMENT.md）
 
-> **系统名称**：`attendance_audit_integration`（企业微信考勤审计集成系统）  
-> **最后校准**：2026-11-29（与真实代码 `db.py` / `cli.py` / `main.py` / `config.py` / `docker-compose.yml` 逐项对齐）  
+> **系统名称**：`attendance_audit_integration`（企业微信考勤审计集成系统 · v3 纯只读智能体工作流）  
+> **最后校准**：2026-11-30（与阿里云 ECS `39.104.202.152` 现网部署、PDF 中文字体挂载、`TZ=Asia/Shanghai`、两档定时任务及在线测试期邮件锁定完全对齐）  
 > **安全红线**：本文档禁止包含真实密钥、数据库密码或业务 Token；所有生产凭证一律保存在服务器本地 `.env`（已被 `.gitignore` 忽略）。
 
 ---
 
 ## 1. 运行环境与架构
 
-- **部署方式**：Docker Compose（单容器 `wecom-attendance-app`，端口 `8000`）+ 宿主机 Cron 调用 CLI
+- **生产/试运行服务器**：阿里云 ECS `39.104.202.152`（SSH 端口 `7511`，部署目录 `/root/wecom_addon_dev/attendance_audit_integration`）
+- **容器形态**：单容器 `wecom-attendance-app`（镜像 `wecom-attendance-app:v3`，Python 3.9-slim，`TZ=Asia/Shanghai`，宿主机回环映射 `127.0.0.1:8088 -> 8000`）+ 宿主机 Cron 调用 CLI
+- **中文字体与 PDF 渲染依赖**：宿主机须安装开源中文字体 `fonts-wqy-microhei`（`/usr/share/fonts/truetype/wqy/wqy-microhei.ttc`）并只读挂载 `/usr/share/fonts:/usr/share/fonts:ro` 进容器；`pyproject.toml` 锁定 `reportlab>=4.0.0,<5.0`（适配 Python 3.9，支持 TrueType 中文子集嵌入）
 - **依赖服务**：
   - 共享 PostgreSQL 容器（外部 Docker 网络 `docker_wissentek`）
-  - 企业微信 OpenAPI（公网出口 IP 需加入企微「企业可信 IP」白名单）
-  - 企业邮箱 SMTP（告警与报表邮件发送）
+  - 企业微信 OpenAPI（ECS 出口 IP `39.104.202.152` 已在企微「企业可信 IP」白名单）
+  - 阿里云百炼 DashScope OpenAI 兼容接口（`qwen3.8-max` 自动传 `enable_thinking: false` 防超时，备选 `qwen-max`）
+  - 企业邮箱 SMTP（在线测试期 `TEST_MODE=true` 双重锁定仅发 `john.xu@palmarytech.com`、零抄送）
   - 金蝶云星空 Web API（二阶段可选，阶段一留空自动降级跳过）
 
 ---
@@ -47,7 +50,14 @@ SMTP_SENDER_NAME=考勤审计助手
 SMTP_USE_TLS=false
 SMTP_USE_SSL=true
 
-# --- 测试模式拦截（生产上线务必设为 false）---
+# --- 旗舰大模型只读研判配置（阿里云百炼 DashScope OpenAI 兼容接口；留空时仅跑纯代码降级模式）---
+DASHSCOPE_API_KEY=<复用共用百炼 Key，禁止硬编码进源码>
+DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+LLM_MODEL=qwen3.8-max
+LLM_FALLBACK_MODEL=qwen-max
+LLM_TIMEOUT_SECONDS=60
+
+# --- 测试模式拦截（试运行务必保持 true，确认真实报告无误后再切 false）---
 TEST_MODE=true
 TEST_RECIPIENT_EMAIL=<test_receiver_email>
 
@@ -92,19 +102,38 @@ LOG_LEVEL=INFO
 
 ## 4. 构建、启动与初始化
 
+> **ECS 实操注意**：当前阿里云 ECS 宿主机旧版 `docker-compose` v1（客户端 API 1.43）与新版 Docker Daemon（最低 1.44）不兼容，生产重建请直接使用原生 `docker build` + `docker run`（务必挂载 `./reports`、`./data`、`./.env` 与 `/usr/share/fonts:ro`，并传 `-e TZ=Asia/Shanghai`）。
+
 ```bash
-# 1. 构建并后台启动容器（容器名：wecom-attendance-app）
-docker-compose down
-docker-compose up --build -d
+# 0. 首次在宿主机安装中文字体（保证容器内生成 PDF 中文清晰不乱码）
+apt-get update && apt-get install -y fonts-wqy-microhei
 
-# 2. 检查容器状态与日志
-docker-compose ps
-docker logs -f --tail=100 wecom-attendance-app
+# 1. 构建并重启容器（容器名：wecom-attendance-app，绑定 127.0.0.1:8088）
+cd /root/wecom_addon_dev/attendance_audit_integration
+docker build -t wecom-attendance-app:v3 .
+docker stop wecom-attendance-app || true
+docker rm wecom-attendance-app || true
+docker run -d \
+  --name wecom-attendance-app \
+  --restart unless-stopped \
+  --network docker_wissentek \
+  -e TZ=Asia/Shanghai \
+  -p 127.0.0.1:8088:8000 \
+  --env-file /root/wecom_addon_dev/attendance_audit_integration/.env \
+  -v /root/wecom_addon_dev/attendance_audit_integration/.env:/app/.env \
+  -v /root/wecom_addon_dev/attendance_audit_integration/logs:/app/logs \
+  -v /root/wecom_addon_dev/attendance_audit_integration/data:/app/data \
+  -v /root/wecom_addon_dev/attendance_audit_integration/reports:/app/reports \
+  -v /root/wecom_addon_dev/attendance_audit_integration/sql:/app/sql:ro \
+  -v /usr/share/fonts:/usr/share/fonts:ro \
+  wecom-attendance-app:v3
 
-# 3. 首次建表（或升级表结构）
+# 2. 检查健康状态与北京时区
+curl -fsS http://127.0.0.1:8088/
+docker exec wecom-attendance-app python -c "from datetime import datetime; print(datetime.now())"
+
+# 3. 首次建表与同步花名册（历史表仍保留兼容）
 docker exec wecom-attendance-app python -m attendance_audit_integration.cli init-db
-
-# 4. 首次同步企微花名册
 docker exec wecom-attendance-app python -m attendance_audit_integration.cli sync-roster
 ```
 
@@ -116,34 +145,27 @@ docker exec wecom-attendance-app python -m attendance_audit_integration.cli sync
 
 | 子命令 | 说明 | 示例 |
 |---|---|---|
+| `agentic-weekly [--date YYYY-MM-DD] [--force] [--no-email] [--no-llm]` | **v3 主力周审命令**：内置法定节假日自动顺延（周一为节假日则顺延至本周首个工作日，非触发日自动跳过）；产出英文邮件 + 中文 PDF 主附件 + 6 表 Excel + MD 归档 | `... cli agentic-weekly`（手动重跑加 `--force`） |
+| `agentic-monthly [--date YYYY-MM-DD] [--force] [--no-email] [--no-llm]` | **v3 主力月审命令**：每月 25 日执行，锁定上月 26 日至本月 25 日计薪周期 | `... cli agentic-monthly` |
 | `init-db` | 初始化 PostgreSQL 表结构 | `... cli init-db` |
 | `sync-roster` | 同步企微通讯录与本地 JSON 花名册 | `... cli sync-roster` |
-| `daily [--date YYYY-MM-DD]` | 执行日审（默认昨日 T-1）并发送异常/汇总邮件 | `... cli daily --date 2026-08-26` |
-| `weekly` | 执行周审汇总邮件 | `... cli weekly` |
-| `check-expiry` | 扫描调休入账后 7/15/30 天未用完提醒（F11，仅发 PM） | `... cli check-expiry` |
 | `vacation-audit [--no-email]` | 只读拉取企微假期配置与全员余额，检出调休堆积/年假偏高/离职残留/病假 0 限额风险 | `... cli vacation-audit` |
-| `monthly [--date YYYY-MM-DD] [--sync] [--final]` | 执行月审（加 `--sync` 先同步周期审批/汇报/余额；加 `--final` 执行终审封账） | `... cli monthly --sync --final` |
-| `expense-cross [--date YYYY-MM-DD]` | 金蝶差旅补助交叉审计（二阶段 F15，只读） | `... cli expense-cross` |
+| `daily` / `weekly` / `monthly` / `check-expiry` / `expense-cross` | 历史 v0.7 兼容子命令与二阶段金蝶骨架命令（不再挂入 Crontab） | `... cli expense-cross` |
 
-推荐宿主机 Crontab（与 `PRD.md` §4.1 对齐）：
+当前已部署生效的 ECS 宿主机 Crontab（与 v3 UML 2.5 状态机图及 `PRD.md` 完全对齐——**已取消每日轮询，仅保留两档定时守护 + 手动随时触发**；注意 `agentic-weekly` 默认内置法定节假日顺延，**无需额外参数**）：
 
 ```cron
-# 每日 09:00：执行昨日（T-1）日审并发送告警与公司日报
-0 9 * * * docker exec wecom-attendance-app python -m attendance_audit_integration.cli daily
+# ＝＝＝＝＝ 企微考勤审计 v3 智能体定时任务（纯只读） ＝＝＝＝＝
+# 1. 每周一 09:00 上周周审（周一遇法定节假日自动顺延至本周首个工作日，非触发日自动静默跳过）
+0 9 * * 1-5 docker exec wecom-attendance-app python -m attendance_audit_integration.cli agentic-weekly >> /root/wecom_addon_dev/attendance_audit_integration/logs/cron_agentic.log 2>&1
+# 2. 每月 25 日 20:00 财务发薪月审（上月 26 日至本月 25 日）
+0 20 25 * * docker exec wecom-attendance-app python -m attendance_audit_integration.cli agentic-monthly >> /root/wecom_addon_dev/attendance_audit_integration/logs/cron_agentic.log 2>&1
 
-# 每周一 09:30：检查调休逾期催用 + 同步企微真实假期余额堆积审计（仅发 PM/HR）
-30 9 * * 1 docker exec wecom-attendance-app python -m attendance_audit_integration.cli check-expiry
-35 9 * * 1 docker exec wecom-attendance-app python -m attendance_audit_integration.cli vacation-audit
-
-# 每周一 10:00：执行上周考勤汇总周报
-0 10 * * 1 docker exec wecom-attendance-app python -m attendance_audit_integration.cli weekly
-
-# 每月 25 日 18:00：前置同步并生成本薪资周期（上月26日–本月25日）月审草稿
-0 18 25 * * docker exec wecom-attendance-app python -m attendance_audit_integration.cli monthly --sync
-
-# 每月 26 日 18:00：执行月审终审并锁定周期（须 HR 确认异常已核销后启用，或改为人工触发）
-# 0 18 26 * * docker exec wecom-attendance-app python -m attendance_audit_integration.cli monthly --final
+# （随时按需手动重跑一次，如人事刚在企微后台调完余额想立即复核）：
+# docker exec wecom-attendance-app python -m attendance_audit_integration.cli agentic-weekly --force
 ```
+
+> **在线测试期发信说明**：当前 ECS `.env` 保持 `TEST_MODE=true`、`TEST_RECIPIENT_EMAIL=john.xu@palmarytech.com`，工作流层与邮件层双重锁定仅发给 `john.xu@palmarytech.com`（抄送为空）。待负责人确认多周试运行无误并明确批准后，再将 `TEST_MODE` 改为 `false` 切入正式收件名单。
 
 ---
 

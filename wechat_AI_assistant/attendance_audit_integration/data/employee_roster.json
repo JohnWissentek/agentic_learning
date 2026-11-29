@@ -10,7 +10,7 @@
     {
       "name": "徐宏玮",
       "email": "john.xu@palmarytech.com",
-      "wecom_userid": "XuHongWei",
+      "wecom_userid": "XuHongWei@ZhiNengGaoSuJingMiCeShi",
       "role": "总经理室",
       "company": "北京帕莫瑞科技有限公司",
       "hire_date": "2009-03-09",
@@ -41,7 +41,7 @@
       "role": "技术工程师",
       "company": "北京帕莫瑞科技有限公司",
       "hire_date": "2016-08-30",
-      "status": "active"
+      "status": "inactive"
     },
     {
       "name": "王晓",
@@ -131,12 +131,12 @@
       "role": "软件工程师",
       "company": "维恩科仪（北京）机械自动化设备有限公司",
       "hire_date": "2021-09-22",
-      "status": "active"
+      "status": "inactive"
     },
     {
       "name": "杨震",
       "email": "yangzhen@wissentek.com",
-      "wecom_userid": "YangZhen",
+      "wecom_userid": "YangZhen_1",
       "role": "技术工程师",
       "company": "维恩科仪（北京）机械自动化设备有限公司",
       "hire_date": "2021-10-11",
@@ -149,7 +149,7 @@
       "role": "出纳",
       "company": "维恩科仪（北京）机械自动化设备有限公司",
       "hire_date": "2021-11-08",
-      "status": "active"
+      "status": "inactive"
     },
     {
       "name": "孔紫初",

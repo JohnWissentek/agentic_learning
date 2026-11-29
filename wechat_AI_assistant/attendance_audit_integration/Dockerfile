@@ -3,6 +3,7 @@ FROM python:3.9-slim-bullseye
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
+ENV TZ=Asia/Shanghai
 # config.py derives ROOT_DIR (where .env/data/logs live) from its own file
 # location assuming the src/attendance_audit_integration/../.. layout under
 # /app; `pip install .` alone would put the package under site-packages at a
@@ -16,6 +17,7 @@ ENV PYTHONPATH=/app/src
 # needed (avoids Debian bullseye-security EOL 404s).
 COPY pyproject.toml .
 COPY src/ /app/src/
+COPY docs/report_templates/ /app/docs/report_templates/
 RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ .
 
 EXPOSE 8000

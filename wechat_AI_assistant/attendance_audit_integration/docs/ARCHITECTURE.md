@@ -8,7 +8,9 @@
 
 ## 1. 一句话概述
 
-本服务在 Docker 中运行，由 Cron/CLI（及可选 API）触发，拉取企业微信打卡与假勤审批，结合本地 JSON 花名册与节假日日历做日/周/月勾稽，结果经 SMTP 邮件分发，并在薪资周期（上月26日–本月25日）于 25/26 日产出月报草稿与终审。
+本服务在 Docker 中运行，按 **v3 纯只读智能体工作流**（全景状态机图见 [`docs/AGENTIC_WORKFLOW_DESIGN.md`](AGENTIC_WORKFLOW_DESIGN.md) 与 [`docs/diagrams/attendance_agentic_workflow_uml25.png`](diagrams/attendance_agentic_workflow_uml25.png)，55 条规则分工见 [`docs/RULES_EXECUTION_MATRIX.md`](RULES_EXECUTION_MATRIX.md)），由每周一 09:00 / 每月 25 日 20:00 Cron 或管理员手动触发：先建全年基数并增量回刷上期红黄灯，再由 Python 跑 23 条 5 层硬算 + 单脑旗舰大模型跑 18 条中文交叉研判 + Python 客观验钞，最终按固定 5 板块标准模板输出简报与 6 表 Excel 经 SMTP 邮件分发并归档（全程 100% 只读，绝不自动改写企微）。
+
+> 注：下方 §3 依赖图保持与当前 `src/` 真实导入 1:1 对齐（`tools/check_traceability.py` 机器校验）；后续各薄切片新增模块时同步增补依赖边。
 
 ---
 
@@ -48,6 +50,7 @@ flowchart TD
     cli -->|"读配置"| config
     cli -->|"初始化库"| db
     cli -->|"打日志"| logger
+    cli -->|"传递触发周期枚举"| schemas["schemas.py"]
     mock["mock_data_populator.py<br/>测试数据填充:真实优先"] -->|"写场景缺口+溯源标记"| db
     mock -->|"复用真实拉取/工作日判定"| audit_engine
     mock -->|"打日志"| logger
@@ -67,6 +70,8 @@ flowchart TD
     audit_engine -->|"代理花名册同步"| roster_svc["services/roster_sync.py<br/>📦详见3.1b"]
     audit_engine -->|"代理金蝶交叉审计F15"| expense_svc["services/expense_cross_audit.py<br/>📦详见3.4"]
     audit_engine -->|"代理假期余额与逾期审计"| vacation_svc["services/vacation_audit.py<br/>📦详见3.5"]
+    audit_engine -->|"代理v3只读智能体工作流"| wf_svc["services/agentic_workflow.py<br/>📦详见3.6"]
+    audit_engine -->|"引用触发类型枚举"| schemas["schemas.py"]
 ```
 
 📖 **图解**：门面把 6 类审计任务分别代理给独立的 service 文件；**Services 之间互不调用**（无横向依赖，各自见对应子图）。v0.5 新增第 6 类：F15 金蝶差旅报销交叉审计。
@@ -204,6 +209,45 @@ flowchart TD
 ```
 
 📖 **图解**：一阶段假期余额与逾期堆积审计完全只读拉取企微假期配置（`getcorpconf`）与个人余额（`getuservacationquota`），同步至本地 `vacation_balances` 并输出调休堆积（仅发 PM，禁发本人）、年假偏高、离职残留余额与病假 0 余额限额风险告警，绝不静默扣减企微余额。
+
+### 3.6 子图：v3 智能体工作流红区契约、基数硬算与单脑研判层
+
+```mermaid
+flowchart TD
+    verifier["verifier.py<br/>阶段3客观验钞门禁"] -->|"引用强类型契约"| schemas["schemas.py<br/>红区Pydantic数据契约"]
+    verifier -->|"读取硬红线阈值"| config["config.py"]
+    baseline_svc["services/agentic_baseline.py<br/>阶段0-1基数与5层硬算"] -->|"读取配置阈值"| config
+    baseline_svc -->|"构造冻结案卷与明细"| schemas
+    baseline_svc -->|"动态工时公式"| work_hours["work_hours.py"]
+    baseline_svc -->|"排班与调休日判定"| holiday["holiday.py"]
+    baseline_svc -->|"瞬移速度距离计算"| geo["geo.py"]
+    judge_svc["services/agentic_judge.py<br/>阶段2单脑研判与验钞循环"] -->|"读取模型配置"| config
+    judge_svc -->|"读写案卷与裁决契约"| schemas
+    judge_svc -->|"调用客观验钞与工具白名单"| verifier
+    judge_svc -->|"加载集中式提示词"| audit_system["prompts/audit_system.py"]
+    judge_svc -->|"打日志"| logger["logger.py"]
+    report_svc["services/agentic_report.py<br/>阶段4固定5板块MD与6表Excel渲染"] -->|"读取模板根目录与公司名"| config
+    report_svc -->|"消费标准报表契约"| schemas
+```
+
+### 3.6b 子图：v3 智能体工作流端到端编排器依赖
+
+```mermaid
+flowchart TD
+    wf_svc["services/agentic_workflow.py<br/>v3纯只读工作流端到端编排"] -->|"阶段0-1基数与5层硬算"| baseline_svc["services/agentic_baseline.py"]
+    wf_svc -->|"阶段2-3单脑研判与验钞"| judge_svc["services/agentic_judge.py"]
+    wf_svc -->|"阶段4标准MD与6表Excel"| report_svc["services/agentic_report.py"]
+    wf_svc -->|"只读拉取企微数据"| wecom_api["wecom_api.py"]
+    wf_svc -->|"解析审批与汇报详情"| daily_svc["services/daily_audit.py"]
+    wf_svc -->|"解析企微假期余额"| vacation_svc["services/vacation_audit.py"]
+    wf_svc -->|"读本地花名册"| roster["roster.py"]
+    wf_svc -->|"发TEST_MODE隔离邮件"| mail_sender["mail_sender.py"]
+    wf_svc -->|"读配置"| config["config.py"]
+    wf_svc -->|"引用红区契约"| schemas["schemas.py"]
+    wf_svc -->|"打日志"| logger["logger.py"]
+```
+
+📖 **图解**：Slice 0 物理隔离三大红区文件：`schemas.py`（纯 Pydantic v2 数据契约，零外部模块依赖）、`prompts/audit_system.py`（集中式系统提示词与不可信文本隔离围栏）与 `verifier.py`（阶段 3 客观验钞纯函数与只读工具白名单）。后续 Slice 1–3 按垂直薄切片接入时同步增补对应子图。
 
 **决策（2026-07-14，L2）**：按框架总纲 3.3 复杂度红线（单图 ≤12 节点/≤15 边/单节点度 ≤6），原「总图+3子图」的 §3.0/§3.1/§3.2/§3.3 进一步拆为 9 张小图（3.0/3.0a/3.0b/3.1/3.1b/3.2/3.2b/3.3a/3.3b），每张图讲一件事；66 条真实依赖边原样保留，只是分散到更多小图里（不因拆分丢边，`tools/check_traceability.py` 逐图解析后取并集对账）。黑盒节点（`[[...]]` + 📦）一律只代表单一 .py 文件，禁止把多个文件合并进一个节点标签，避免溯源脚本误配对。
 

@@ -1,12 +1,24 @@
+from __future__ import annotations
+
 import smtplib
+from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from pathlib import Path
+
 from attendance_audit_integration.config import settings
 from attendance_audit_integration.logger import get_logger
 
 logger = get_logger(__name__)
 
-def send_html_email(subject: str, html_content: str, to_email: str, cc_list: list = None) -> bool:
+
+def send_html_email(
+    subject: str,
+    html_content: str,
+    to_email: str,
+    cc_list: list = None,
+    attachments: list[Path] | None = None,
+) -> bool:
     """Send an HTML formatted email. In TEST_MODE, overrides all recipients to徐宏玮's email."""
     if cc_list is None:
         cc_list = []
@@ -30,6 +42,12 @@ def send_html_email(subject: str, html_content: str, to_email: str, cc_list: lis
     msg['Subject'] = subject
 
     msg.attach(MIMEText(html_content, 'html', 'utf-8'))
+    for att_path in attachments or []:
+        p = Path(att_path)
+        if p.is_file():
+            part = MIMEApplication(p.read_bytes(), Name=p.name)
+            part["Content-Disposition"] = f'attachment; filename="{p.name}"'
+            msg.attach(part)
 
     # All recipients (SMTP envelope needs both To and CC addresses)
     all_recipients = [to_email] + cc_list

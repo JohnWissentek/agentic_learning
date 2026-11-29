@@ -1,8 +1,13 @@
-"""Generate OMG UML 2.5 Behavioral State Machine Draw.io diagram for the
+"""Generate OMG UML 2.5 Behavioral State Machine Draw.io diagram (v3) for the
 Attendance Audit Agentic Workflow.
 
-Strictly follows `.agents/rules/uml25_state_machine_diagrams.md` and
-`.agents/skills/uml25-state-machine-diagram/references/uml25-langgraph-mapping.md`.
+v3 simplifications confirmed by owner:
+- 100% read-only audit workflow: terminates cleanly at Phase 4 standard report
+  generation, delivery & archive (no suspended human write-back breakpoint).
+- 2 concurrent scheduled daemons (Monday 09:00 previous-week audit + Monthly
+  25th 20:00 finance audit; daily refresh merged into each run's Phase 1).
+- Explicit 23-rule Python 5-layer calculation vs 18-rule LLM semantic cross-audit.
+- Plain everyday Chinese guards (no compressed jargon).
 """
 
 from __future__ import annotations
@@ -24,6 +29,12 @@ STYLE_FINAL = "ellipse;html=1;shape=endState;fillColor=#111827;strokeColor=#1118
 STYLE_CHOICE = (
     "rhombus;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;"
     "strokeWidth=2;fontSize=12;"
+)
+STYLE_NOTE = (
+    "shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=16;"
+    "fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1.5;align=left;"
+    "verticalAlign=top;spacingLeft=12;spacingRight=12;spacingTop=10;"
+    "fontSize=12;fontColor=#334155;"
 )
 STYLE_EDGE = (
     "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;"
@@ -47,10 +58,10 @@ STYLE_EDGE_ESCAPE = (
 )
 
 STATE_THEMES = {
+    "baseline": ("#e0f2fe", "#0369a1", "#0c4a6e"),
     "python": ("#eff6ff", "#1d4ed8", "#1e3a8a"),
     "llm": ("#f5f3ff", "#6d28d9", "#4c1d95"),
     "verify": ("#ecfdf5", "#047857", "#065f46"),
-    "human": ("#fffbeb", "#b45309", "#78350f"),
     "composite_llm": ("#faf5ff", "#7c3aed", "#4c1d95"),
     "composite_root": ("#ffffff", "#475569", "#0f172a"),
 }
@@ -206,14 +217,14 @@ class DrawioBuilder:
         diagram = ET.SubElement(
             mxfile,
             "diagram",
-            id="attendance-agentic-uml25",
-            name="考勤智能体工作流状态机 (UML 2.5)",
+            id="attendance-agentic-uml25-v3",
+            name="考勤智能体工作流状态机 (UML 2.5 · v3只读精简版)",
         )
         model = ET.SubElement(
             diagram,
             "mxGraphModel",
-            dx="1422",
-            dy="820",
+            dx="1600",
+            dy="860",
             grid="1",
             gridSize="10",
             guides="1",
@@ -223,8 +234,8 @@ class DrawioBuilder:
             fold="1",
             page="1",
             pageScale="1",
-            pageWidth="2280",
-            pageHeight="1320",
+            pageWidth="2540",
+            pageHeight="1180",
             math="0",
             shadow="0",
             background="#ffffff",
@@ -241,36 +252,35 @@ def build_diagram() -> str:
 
     # ── Header Title & Legend ────────────────────────────────────────────────
     b.add_vertex(
-        "<b>企业微信考勤智能体工作流状态机（OMG UML 2.5 行为状态机标准）</b>",
+        "<b>企业微信考勤智能体工作流状态机（OMG UML 2.5 标准 · v3 纯只读精简版）</b>",
         40,
-        20,
-        1180,
+        18,
+        1320,
         36,
         "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontColor=#0f172a;",
     )
     b.add_vertex(
-        "分工原则：常规满勤由 Python 纯代码放行 · 疑难案卷由单脑大模型动态查证（≤4步）· 后置 Python 客观验钞复核（返工≤2轮+熔断）· 企微余额经确认后安全写回",
+        "运行主线：先判年份建全年基数 → 每次启动拉齐增量并回刷上期红黄灯 → 23条Python硬算 + 18条大模型研判 + 客观验钞 → 按固定5板块模板出报告完结（100%只读，绝不改企微）",
         40,
-        58,
-        1340,
+        56,
+        1540,
         24,
         "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#475569;",
     )
 
     # Legend pills (top-right)
     legend_items = [
-        ("Python 确定性底盘", 1420, "#eff6ff", "#1d4ed8", "#1e3a8a"),
-        ("旗舰大模型研判", 1605, "#f5f3ff", "#6d28d9", "#4c1d95"),
-        ("Python 客观验钞", 1770, "#ecfdf5", "#047857", "#065f46"),
-        ("人类确认断点", 1935, "#fffbeb", "#b45309", "#78350f"),
-        ("● 起点  ◉ 终点  ◇ 选择", 2080, "#f8fafc", "#64748b", "#334155"),
+        ("年度基数底座", 1630, "#e0f2fe", "#0369a1", "#0c4a6e", 130),
+        ("Python 确定性底盘", 1775, "#eff6ff", "#1d4ed8", "#1e3a8a", 160),
+        ("旗舰大模型研判", 1950, "#f5f3ff", "#6d28d9", "#4c1d95", 145),
+        ("Python 客观验钞", 2110, "#ecfdf5", "#047857", "#065f46", 145),
+        ("● 起点  ◉ 终点  ◇ 选择", 2270, "#f8fafc", "#64748b", "#334155", 190),
     ]
-    widths = [170, 150, 150, 130, 160]
-    for (text, lx, fill, stroke, fc), lw in zip(legend_items, widths):
+    for text, lx, fill, stroke, fc, lw in legend_items:
         b.add_vertex(
             text,
             lx,
-            28,
+            26,
             lw,
             34,
             f"rounded=1;whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor={fc};",
@@ -278,63 +288,141 @@ def build_diagram() -> str:
 
     # ── Outer Composite State with 2 Orthogonal Regions ──────────────────────
     outer = b.add_composite_state(
-        "考勤智能体审计系统（含主审计执行区 与 正交并发定时调度区）",
+        "考勤智能体只读审计系统（上方：主审计状态机执行区  ｜  下方虚线正交区：周一 09:00 周审 与 每月 25 日 20:00 月审并发守护）",
         40,
-        100,
-        2200,
-        1180,
+        96,
+        2460,
+        1045,
         theme="composite_root",
         start_size=38,
     )
 
-    # ── REGION 1 (Main State Machine): y = 40 .. 945 inside outer ────────────
-    # 1. Initial ●
-    init_main = b.add_vertex("", 38, 195, 32, 32, STYLE_INITIAL, parent=outer)
+    # ══════════════════════════════════════════════════════════════════════════
+    # REGION 1 (Main State Machine): y = 45 .. 780 inside outer
+    # ══════════════════════════════════════════════════════════════════════════
 
-    # 2. State S1: 数据同步与纯代码硬算
-    s1 = b.add_uml_state(
-        "阶段 1：数据同步与纯代码硬算（Python）",
+    # 0. Initial ●
+    init_main = b.add_vertex("", 26, 134, 30, 30, STYLE_INITIAL, parent=outer)
+
+    # 0A. State S0: 年度判定与基数检查
+    s0 = b.add_uml_state(
+        "阶段 0：年度判定与基数检查（Python）",
         [
-            "entry / 拉取企微打卡、5类审批(含新字段)、6类汇报、实时余额与花名册",
-            "do / 精确计算有效工时、4h抵扣上限、2次补办、审批流合规性与余额台账",
-            "exit / 冻结本轮不可变事实快照；分离全绿灯项与待研判案卷袋",
+            "entry / 判定当前自然年份 YYYY 与本次触发类型（周审/月审/手动）",
+            "do / 检查本地库：当年年度基数台账是否已完整建档",
+            "exit / 输出年度基数状态（未建档 / 已就绪）",
         ],
-        200,
-        120,
-        385,
-        180,
-        theme="python",
+        148,
+        74,
+        302,
+        150,
+        theme="baseline",
         parent=outer,
     )
     b.add_edge(
         init_main,
-        s1,
-        "/ 锁定周期与<br/>触发类型",
+        s0,
+        "/ 锁定年份与<br/>触发周期",
         parent=outer,
         exit_xy=(1, 0.5),
         entry_xy=(0, 0.5),
         label_offset=(0, -24),
     )
 
-    # 3. Choice C1: 是否存在待研判案卷
-    c1 = b.add_vertex("", 660, 192, 36, 36, STYLE_CHOICE, parent=outer)
+    # 0B. Choice C0: 年度基数是否已建档
+    c0 = b.add_vertex("", 510, 131, 36, 36, STYLE_CHOICE, parent=outer)
     b.add_edge(
-        s1,
-        c1,
-        "算账完成",
+        s0,
+        c0,
+        "检查完",
         parent=outer,
         exit_xy=(1, 0.5),
         entry_xy=(0, 0.5),
         label_offset=(0, -16),
     )
 
-    # 4. Composite State CS2: 智能体案卷研判（单脑 ReAct 循环）
+    # 0C. State S0_init: 全年基数冷启动全量建档
+    s0_init = b.add_uml_state(
+        "阶段 0B：全年基数冷启动全量建档（Python）",
+        [
+            "entry / 加载当年法定假日历、花名册司龄与人事核定期初余额",
+            "do / 全量拉取 YYYY-01-01 至今打卡、5类审批、6类汇报与实时余额；接续近12个月异常累计",
+            "exit / 固化《YYYY年度考勤基数底座》（年假/调休/请假/近12个月总账）",
+        ],
+        148,
+        306,
+        405,
+        168,
+        theme="baseline",
+        parent=outer,
+    )
+    b.add_edge(
+        c0,
+        s0_init,
+        "[首次启动 或 跨入新年度，基数未建档]",
+        style=STYLE_EDGE_LOOP,
+        parent=outer,
+        exit_xy=(0.5, 1),
+        entry_xy=(0.5, 0),
+        waypoints=[(528, 268), (350, 268)],
+        label_offset=(0, -15),
+    )
+
+    # 1. State S1: 全量增量同步、上期回刷与 23 条纯代码硬算
+    s1 = b.add_uml_state(
+        "阶段 1：增量扩充、上期回刷与 23 条硬算（Python）",
+        [
+            "entry / 拉齐上次至今全部新打卡/审批/汇报/余额扩充全年基数；回刷上期红黄灯（已补证清零，超5日标红）",
+            "do / 按 5 层联动顺序跑完 23 条纯代码规则：定主体与排班→算单日工时→排队扣月4h上限→查流程合规→对账余额",
+            "exit / 落盘最新年度基数；冻结本轮不可变事实快照；分离全绿灯与 18 类待研判案卷",
+        ],
+        662,
+        58,
+        420,
+        204,
+        theme="python",
+        parent=outer,
+    )
+    b.add_edge(
+        c0,
+        s1,
+        "[else (本年度<br/>基数已就绪)]",
+        style=STYLE_EDGE_GOOD,
+        parent=outer,
+        exit_xy=(1, 0.5),
+        entry_xy=(0, 0.446),
+        label_offset=(0, -26),
+    )
+    b.add_edge(
+        s0_init,
+        s1,
+        "年度基数建档完成 /<br/>接续本轮同步",
+        parent=outer,
+        exit_xy=(1, 0.5),
+        entry_xy=(0.22, 1),
+        waypoints=[(754, 390)],
+        label_offset=(-30, 24),
+    )
+
+    # 2. Choice C1: 是否存在待研判案卷
+    c1 = b.add_vertex("", 1146, 142, 36, 36, STYLE_CHOICE, parent=outer)
+    b.add_edge(
+        s1,
+        c1,
+        "硬算完",
+        parent=outer,
+        exit_xy=(1, 0.5),
+        entry_xy=(0, 0.5),
+        label_offset=(0, -16),
+    )
+
+    # 3. Composite State CS2: 智能体案卷研判（单脑 ReAct 循环）
     cs2 = b.add_composite_state(
-        "阶段 2：智能体案卷研判（单脑旗舰大模型 · ReAct 动态查证循环）",
-        890,
-        80,
-        740,
-        350,
+        "阶段 2：智能体案卷研判（单脑旗舰大模型 · 18 条中文交叉分析）",
+        1320,
+        58,
+        665,
+        348,
         theme="composite_llm",
         parent=outer,
         start_size=36,
@@ -342,26 +430,26 @@ def build_diagram() -> str:
     b.add_edge(
         c1,
         cs2,
-        "[有加班/出差/异常或<br/>晨会待审案卷]<br/>/ 修复次数 = 0",
+        "[有加班/出差/异常<br/>或晨会待审案卷]<br/>/ 修复次数 = 0",
         parent=outer,
         exit_xy=(1, 0.5),
-        entry_xy=(0, 0.371),
+        entry_xy=(0, 0.293),
         label_offset=(0, -34),
     )
 
     # Inside CS2
-    init_cs2 = b.add_vertex("", 24, 118, 26, 26, STYLE_INITIAL, parent=cs2)
+    init_cs2 = b.add_vertex("", 18, 114, 26, 26, STYLE_INITIAL, parent=cs2)
     s2a = b.add_uml_state(
         "旗舰大模型综合研判",
         [
-            "entry / 读取冻结案卷快照、审批事由与日报摘要",
-            "do / 审加班必要性与现场条件、比对日报矛盾、核对晨会名单并分三灯",
+            "entry / 读取冻结案卷快照、审批事由、日报摘要与全年基数背景",
+            "do / 审加班5项实质条件、出差4h与待命/滞留、比对日报矛盾、核对晨会并分三灯",
             "exit / 查证步数 +1；输出查档请求或结构化裁决草稿",
         ],
-        128,
-        55,
-        352,
-        150,
+        112,
+        52,
+        335,
+        152,
         theme="llm",
         parent=cs2,
     )
@@ -375,7 +463,7 @@ def build_diagram() -> str:
         label_offset=(0, -16),
     )
 
-    c2 = b.add_vertex("", 545, 112, 36, 36, STYLE_CHOICE, parent=cs2)
+    c2 = b.add_vertex("", 502, 109, 36, 36, STYLE_CHOICE, parent=cs2)
     b.add_edge(
         s2a,
         c2,
@@ -386,7 +474,7 @@ def build_diagram() -> str:
         label_offset=(0, -16),
     )
 
-    final_cs2 = b.add_vertex("", 682, 114, 32, 32, STYLE_FINAL, parent=cs2)
+    final_cs2 = b.add_vertex("", 618, 111, 32, 32, STYLE_FINAL, parent=cs2)
     b.add_edge(
         c2,
         final_cs2,
@@ -403,9 +491,9 @@ def build_diagram() -> str:
             "do / 只读查库：完整日报、关联审批、前后打卡轨迹或晨会原文",
             "exit / 将真实原文贴回共享白板（物理无写权限）",
         ],
-        128,
-        242,
-        385,
+        112,
+        240,
+        358,
         92,
         theme="python",
         parent=cs2,
@@ -418,7 +506,7 @@ def build_diagram() -> str:
         parent=cs2,
         exit_xy=(0.5, 1),
         entry_xy=(1, 0.5),
-        waypoints=[(563, 288)],
+        waypoints=[(520, 286)],
         label_offset=(54, -22),
     )
     b.add_edge(
@@ -428,22 +516,22 @@ def build_diagram() -> str:
         parent=cs2,
         exit_xy=(0, 0.5),
         entry_xy=(0.25, 1),
-        waypoints=[(78, 288), (78, 224), (216, 224)],
+        waypoints=[(66, 286), (66, 222), (196, 222)],
         label_offset=(-18, 0),
     )
 
-    # 5. State S3: Python 客观验钞复核
+    # 4. State S3: Python 客观验钞复核 (plain Chinese, zero jargon!)
     s3 = b.add_uml_state(
         "阶段 3：Python 客观验钞复核",
         [
             "entry / 对照阶段 1 冻结事实快照逐项检验大模型输出",
-            "do / 验 6 项硬事实：单号存在、件数 1:1、法定假禁调休、销售排除、4h/50元死线、无越权",
+            "do / 验 6 项硬红线：单号人名真实、件数 1:1、法定假禁调休、销售不给补助调休、月抵扣不超 4h、待命饭补不超 50 元、物理只读无越权",
             "exit / 输出校验通过结论或精确报错清单",
         ],
-        1735,
-        120,
-        420,
-        190,
+        2065,
+        82,
+        372,
+        214,
         theme="verify",
         parent=outer,
     )
@@ -452,13 +540,13 @@ def build_diagram() -> str:
         s3,
         "提交研判<br/>草稿",
         parent=outer,
-        exit_xy=(1, 0.386),
+        exit_xy=(1, 0.376),
         entry_xy=(0, 0.5),
         label_offset=(0, -24),
     )
 
-    # 6. Choice C3: 验钞复核判定
-    c3 = b.add_vertex("", 1927, 425, 36, 36, STYLE_CHOICE, parent=outer)
+    # 5. Choice C3: 验钞复核判定
+    c3 = b.add_vertex("", 2233, 418, 36, 36, STYLE_CHOICE, parent=outer)
     b.add_edge(
         s3,
         c3,
@@ -469,7 +557,7 @@ def build_diagram() -> str:
         label_offset=(36, 0),
     )
 
-    # Guarded repair loop C3 -> CS2
+    # Guarded repair loop C3 -> CS2 (max 2 rounds)
     b.add_edge(
         c3,
         cs2,
@@ -478,37 +566,37 @@ def build_diagram() -> str:
         parent=outer,
         exit_xy=(0, 0.5),
         entry_xy=(0.65, 1),
-        waypoints=[(1371, 443)],
-        label_offset=(0, 22),
+        waypoints=[(1752, 436)],
+        label_offset=(-15, 20),
     )
 
-    # 7. State S4: 报表渲染与分渠道推送
+    # 6. State S4: 按标准固定模板生成报告、推送与归档 (Clean Final Stage!)
     s4 = b.add_uml_state(
-        "阶段 4：报表渲染与分渠道推送（Python）",
+        "阶段 4：按固定 5 板块标准模板出报告、推送与归档（Python）",
         [
-            "entry / 剥离内部代码字段，按帕莫瑞与维恩科仪分主体排版",
-            "do / 生成大白话周报、25日财务审计包、员工黄灯补证提醒与余额草稿",
-            "exit / 归档完整审计轨迹日志",
+            "entry / 剥离内部代码字段，按帕莫瑞与维恩科仪物理分表并锁定固定列头",
+            "do / 渲染可读简报 + 6表 Excel 台账（总览看板 + 带完整原始打卡/审批/日报证据的红黄灯 + 双主体逐人明细 + 管理专项 + 验钞留痕）",
+            "exit / 按角色隔离推送（负责人/人事/财务看全量，员工仅看本人提醒）；按年/周/月本地归档",
         ],
-        1240,
+        1255,
+        575,
         595,
-        420,
-        170,
+        185,
         theme="python",
         parent=outer,
     )
 
-    # Bypass from C1 -> S4 (all green, skip LLM)
+    # Bypass C1 -> S4 (All green, skip LLM)
     b.add_edge(
         c1,
         s4,
-        "[else (全员常规满勤)] / 跳过大模型直接汇总",
+        "[else (全员常规满勤，无待研判案卷)] / 跳过大模型直接套模板汇总",
         style=STYLE_EDGE_GOOD,
         parent=outer,
         exit_xy=(0.5, 1),
-        entry_xy=(0.25, 0),
-        waypoints=[(678, 520), (1345, 520)],
-        label_offset=(0, -16),
+        entry_xy=(0.24, 0),
+        waypoints=[(1164, 515), (1398, 515)],
+        label_offset=(185, -16),
     )
 
     # C3 -> S4 (Pass)
@@ -519,153 +607,86 @@ def build_diagram() -> str:
         style=STYLE_EDGE_GOOD,
         parent=outer,
         exit_xy=(0.5, 1),
-        entry_xy=(1, 0.3),
-        waypoints=[(1945, 646)],
-        label_offset=(-25, -16),
+        entry_xy=(1, 0.30),
+        waypoints=[(2251, 631)],
+        label_offset=(-90, -16),
     )
 
     # C3 -> S4 (Circuit breaker escape: >= 2 retries)
     b.add_edge(
         c3,
         s4,
-        "[else (修复次数 ≥ 2)]<br/>/ 熔断：仅未通过项<br/>标为转人工直审",
+        "[else (修复次数 ≥ 2)] / 熔断：仅未通过项标为转人工直审并附原始证据",
         style=STYLE_EDGE_ESCAPE,
         parent=outer,
         exit_xy=(1, 0.5),
         entry_xy=(1, 0.78),
-        waypoints=[(2100, 443), (2100, 728)],
-        label_offset=(-58, 12),
+        waypoints=[(2422, 436), (2422, 719)],
+        label_offset=(-155, 18),
     )
 
-    # 8. Choice C4: 是否涉及写回企微余额或月度封账
-    c4 = b.add_vertex("", 1090, 662, 36, 36, STYLE_CHOICE, parent=outer)
+    # 7. Single Clean Final State ◉
+    final_done = b.add_vertex("", 970, 649, 36, 36, STYLE_FINAL, parent=outer)
     b.add_edge(
         s4,
-        c4,
-        "报告生成",
-        parent=outer,
-        exit_xy=(0, 0.5),
-        entry_xy=(1, 0.5),
-        label_offset=(0, -16),
-    )
-
-    # Final State ◉ for non-write-back / rejected path
-    final_notify = b.add_vertex("", 1091, 875, 34, 34, STYLE_FINAL, parent=outer)
-    b.add_edge(
-        c4,
-        final_notify,
-        "[仅周五晚提醒且不改余额]<br/>/ 发送异常提醒与周报",
-        parent=outer,
-        exit_xy=(0.5, 1),
-        entry_xy=(0.5, 0),
-    )
-
-    # 9. Wait State S5: 等待负责人/人事确认
-    s5 = b.add_uml_state(
-        "等待负责人 / 人事确认（人工断点）",
-        [
-            "entry / 推送待确认余额变动对比表与 25 日月审汇总",
-            "do / 挂起等待人工核对并下达确认指令（绝不静默改数）",
-        ],
-        635,
-        610,
-        330,
-        140,
-        theme="human",
-        parent=outer,
-    )
-    b.add_edge(
-        c4,
-        s5,
-        "[else (需写回余额或<br/>25日封账)] / 推待确认表",
+        final_done,
+        "报告推送并归档完结<br/>/ 后续由人工按报告处理",
+        style=STYLE_EDGE_GOOD,
         parent=outer,
         exit_xy=(0, 0.5),
         entry_xy=(1, 0.5),
         label_offset=(0, -30),
     )
 
-    # Reject / revise escape from S5 -> final_notify
-    b.add_edge(
-        s5,
-        final_notify,
-        "收到驳回或修改意见 / 保留台账草稿等待重审",
-        style=STYLE_EDGE_ESCAPE,
-        parent=outer,
-        exit_xy=(0.5, 1),
-        entry_xy=(0, 0.5),
-        waypoints=[(800, 892)],
-    )
-
-    # 10. State S6: 确定性安全写回与月度封账
-    s6 = b.add_uml_state(
-        "阶段 5：确定性安全写回与封账（Python）",
-        [
-            "entry / 先读企微现网最新余额并校验期间无并发请假",
-            "do / 调用 setoneuserquota 批量写回并附审计流水号；写封账锁",
-            "exit / 立即回读企微余额复核一致，通知财务与人事归档",
-        ],
-        130,
-        595,
-        375,
+    # Standard OMG UML 2.5 Comment/Note explaining the Read-Only Boundary & Natural Closed Loop
+    b.add_vertex(
+        "<b>【UML 说明：只读边界与自然闭环】</b><br/>"
+        "1. <b>全程 100% 只读</b>：自动化工作流在阶段 4 输出标准报告后即完结，绝不自动改企微余额、绝不自动批单或扣薪。<br/>"
+        "2. <b>人机分工清晰</b>：报告发出后，由员工补单、主管审单、人事核查并在企微后台调整余额、财务按两司分表算薪封账。<br/>"
+        "3. <b>下次自动闭环</b>：下周一 09:00 或 25 日 20:00（以及随时手动触发）再跑时，阶段 1 会自动拉取企微最新改动，自动刷新全年基数并给已补证红黄灯消警销号。",
+        148,
+        575,
+        740,
         170,
-        theme="python",
+        STYLE_NOTE,
         parent=outer,
-    )
-    b.add_edge(
-        s5,
-        s6,
-        "收到确认指令<br/>[身份与清单核验通过]",
-        style=STYLE_EDGE_GOOD,
-        parent=outer,
-        exit_xy=(0, 0.5),
-        entry_xy=(1, 0.5),
-        label_offset=(0, -28),
     )
 
-    # 11. Final State ◉ for completed write-back
-    final_done = b.add_vertex("", 40, 663, 34, 34, STYLE_FINAL, parent=outer)
-    b.add_edge(
-        s6,
-        final_done,
-        "/ 归档完结",
-        parent=outer,
-        exit_xy=(0, 0.5),
-        entry_xy=(1, 0.5),
-        label_offset=(0, -20),
-    )
-
-    # ── ORTHOGONAL REGION DIVIDER (UML 2.5 Dashed Horizontal Line) ───────────
+    # ══════════════════════════════════════════════════════════════════════════
+    # REGION 2 (Orthogonal Concurrent Scheduler — 2 Clean Daemons): y = 785 .. 1035
+    # ══════════════════════════════════════════════════════════════════════════
     b.add_vertex(
         "",
         10,
-        960,
-        2180,
+        782,
+        2440,
         10,
         "line;strokeWidth=2;dashed=1;dashPattern=8 6;strokeColor=#64748b;fillColor=none;",
         parent=outer,
     )
     b.add_vertex(
-        "<b>正交并发区域：定时调度守护器（独立并发运行，到点自动触发上方主状态机）</b>",
+        "<b>正交并发区域：两档定时调度守护器（独立并发运行，到点触发上方主状态机；已合并基数扩充与上期红黄灯回刷，另支持随时手动触发一次）</b>",
         25,
-        976,
-        900,
+        798,
+        1420,
         26,
         "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#475569;",
         parent=outer,
     )
 
-    # Left Orthogonal Sub-flow: Weekly Friday 19:00
-    init_wk = b.add_vertex("", 55, 1055, 28, 28, STYLE_INITIAL, parent=outer)
+    # Sub-region 2A: Weekly Monday 09:00 Previous-Week Audit (with baseline expansion & alert refresh)
+    init_wk = b.add_vertex("", 48, 916, 28, 28, STYLE_INITIAL, parent=outer)
     s_wk = b.add_uml_state(
-        "每周定时守护：周五晚全员周审",
+        "每周定时守护：周一 09:00 上周全员周审（含增量基数扩充与上期清零回刷）",
         [
-            "do / 等待周五 19:00 触发（核对本周一至周五打卡、审批合规与日报对齐）",
-            "exit / 派发周审事件启动主状态机（黄/红灯推本人与主管，5 工作日内清零）",
+            "do / 守候每周一 09:00（遇法定节假日自动顺延至本周首个工作日 09:00，不再周五打扰人）",
+            "do / 启动后先拉齐上次至今全部新数据扩充全年基数、回刷上期红黄灯清零状态，再完整审计上一周周一至周日（含周末加班出差）",
+            "exit / 派发周审事件启动主状态机（周一上班即推送标准周报与本人异常卡片，留足本周 5 工作日处理）",
         ],
-        155,
-        1015,
-        540,
-        112,
+        148,
+        842,
+        790,
+        176,
         theme="python",
         parent=outer,
         start_size=30,
@@ -673,7 +694,7 @@ def build_diagram() -> str:
     b.add_edge(
         init_wk,
         s_wk,
-        "/ 启动<br/>周调度",
+        "/ 启动<br/>周审",
         parent=outer,
         exit_xy=(1, 0.5),
         entry_xy=(0, 0.5),
@@ -682,37 +703,38 @@ def build_diagram() -> str:
     b.add_edge(
         s_wk,
         s_wk,
-        "at(每周五 19:00)<br/>/ 触发一轮周审并继续守候",
+        "at(每周一 09:00)<br/>/ 触发上周周审<br/>并继续守候",
         parent=outer,
-        exit_xy=(1, 0.32),
-        entry_xy=(1, 0.76),
-        waypoints=[(755, 1051), (755, 1100)],
-        label_offset=(100, 0),
+        exit_xy=(1, 0.30),
+        entry_xy=(1, 0.72),
+        waypoints=[(1005, 895), (1005, 969)],
+        label_offset=(78, 0),
     )
 
-    # Vertical dashed separator between weekly and monthly orthogonal sub-regions
+    # Vertical dashed divider between Weekly & Monthly
     b.add_vertex(
         "",
-        1095,
-        975,
+        1225,
+        832,
         10,
-        190,
+        196,
         "line;direction=south;strokeWidth=1.5;dashed=1;dashPattern=6 6;strokeColor=#94a3b8;fillColor=none;",
         parent=outer,
     )
 
-    # Right Orthogonal Sub-flow: Monthly 25th 20:00
-    init_mo = b.add_vertex("", 1140, 1055, 28, 28, STYLE_INITIAL, parent=outer)
+    # Sub-region 2B: Monthly 25th 20:00 Finance Unified Audit
+    init_mo = b.add_vertex("", 1268, 916, 28, 28, STYLE_INITIAL, parent=outer)
     s_mo = b.add_uml_state(
-        "每月定时守护：25 日财务统一月审与封账",
+        "每月定时守护：25 日 20:00 财务统一月审（双主体标准算薪台账包）",
         [
-            "do / 等待每月 25 日 20:00 触发（锁定上月 26 日至本月 25 日计薪周期）",
-            "exit / 派发月审事件启动主状态机（出帕莫瑞/维恩科仪双表 + 余额写回确认）",
+            "do / 守候每月 25 日 20:00（锁定上月 26 日至本月 25 日计薪周期）",
+            "do / 启动后先拉齐截至 25 日全量增量数据、回刷红黄灯状态，并对齐刷新后的全年基数与近 12 个月累计",
+            "exit / 派发月审事件启动主状态机（输出帕莫瑞/维恩科仪双主体标准月审包与企微余额差异表，供人事财务线下核对封账）",
         ],
-        1240,
-        1015,
-        560,
-        112,
+        1368,
+        842,
+        790,
+        176,
         theme="python",
         parent=outer,
         start_size=30,
@@ -720,7 +742,7 @@ def build_diagram() -> str:
     b.add_edge(
         init_mo,
         s_mo,
-        "/ 启动<br/>月调度",
+        "/ 启动<br/>月审",
         parent=outer,
         exit_xy=(1, 0.5),
         entry_xy=(0, 0.5),
@@ -729,12 +751,12 @@ def build_diagram() -> str:
     b.add_edge(
         s_mo,
         s_mo,
-        "at(每月 25 日 20:00)<br/>/ 触发一轮月审并继续守候",
+        "at(每月 25 日 20:00)<br/>/ 触发财务月审<br/>并继续守候",
         parent=outer,
-        exit_xy=(1, 0.32),
-        entry_xy=(1, 0.76),
-        waypoints=[(1860, 1051), (1860, 1100)],
-        label_offset=(100, 0),
+        exit_xy=(1, 0.30),
+        entry_xy=(1, 0.72),
+        waypoints=[(2225, 895), (2225, 969)],
+        label_offset=(82, 0),
     )
 
     return b.to_xml()
@@ -745,7 +767,7 @@ def main() -> None:
     xml_text = build_diagram()
     with open(OUT_DRAWIO, "w", encoding="utf-8") as f:
         f.write(xml_text)
-    print(f"Wrote UML 2.5 Draw.io diagram: {OUT_DRAWIO} ({len(xml_text)} bytes)")
+    print(f"Wrote UML 2.5 Draw.io diagram (v3): {OUT_DRAWIO} ({len(xml_text)} bytes)")
 
 
 if __name__ == "__main__":

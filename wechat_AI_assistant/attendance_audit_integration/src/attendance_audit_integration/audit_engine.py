@@ -38,6 +38,11 @@ from attendance_audit_integration.payroll_cycle import (  # noqa: F401
     is_payroll_period_locked,
     lock_payroll_period,
 )
+from attendance_audit_integration.schemas import AuditTriggerType
+from attendance_audit_integration.services.agentic_workflow import (  # noqa: F401
+    run_agentic_audit_pipeline,
+    run_live_agentic_audit,
+)
 from attendance_audit_integration.services.daily_audit import (  # noqa: F401
     compute_approved_offset_hours,
     parse_approval_detail,
@@ -95,6 +100,23 @@ class AuditEngine:
     @staticmethod
     def sync_single_approval(cursor, sp_no: str) -> bool:
         return sync_single_approval(cursor, sp_no)
+
+    @staticmethod
+    def run_live_agentic_audit(
+        trigger_type: AuditTriggerType,
+        reference_date: date | None = None,
+        *,
+        force_run: bool = False,
+        send_email: bool = True,
+        use_llm: bool = True,
+    ) -> dict:
+        return run_live_agentic_audit(
+            trigger_type=trigger_type,
+            reference_date=reference_date,
+            force_run=force_run,
+            send_email=send_email,
+            use_llm=use_llm,
+        )
 
     @staticmethod
     def sync_monthly_period_data(reference_date: date) -> dict:

@@ -118,7 +118,7 @@ class Settings:
 
     # 考核排除名单（PRD §4.1：不参与日/月缺卡考核）
     EXCLUDED_NAMES: list[str] = ["徐宏玮", "杨丽丽"]
-    EXCLUDED_USERIDS: list[str] = ["XuHongWei", "YangLiLi"]
+    EXCLUDED_USERIDS: list[str] = ["XuHongWei", "XuHongWei@ZhiNengGaoSuJingMiCeShi", "YangLiLi"]
 
     # 特殊排班员工工作日定义（0=周一 .. 6=周日；未列入者默认跟随国家工作日）
     # 赵勇成：每周仅周二、周三、周四上班，周一/周五及周末（非法定节假日）加班可倒休
@@ -158,6 +158,23 @@ class Settings:
     TRANSIT_LEAVE_HALF_DAY_HOURS: float = 4.0  # >2h 且 ≤4h → 0.5 天；>4h → 1 天
     # 差旅补助减半（制度 4.2.3，F15）
     TRIP_ONSITE_HALF_SUBSIDY_HOURS: float = 4.0
+    # 销售排除岗位（不领出差补助、不记加班调休；2026-11-29 负责人确认含销售经理与销售助理）
+    SALES_EXCLUDED_ROLES: tuple[str, ...] = ("销售经理", "销售助理")
+    # 补贴硬红线（客观待命饭补上限 50 元/天；6–8 月室外/电厂高温福利 100 元/天，空调室内 0 元）
+    STANDBY_MEAL_CAP_YUAN: float = 50.0
+    NORMAL_MEAL_CAP_YUAN: float = 100.0
+    HIGH_TEMP_OUTDOOR_YUAN: float = 100.0
+    HIGH_TEMP_MONTHS: tuple[int, ...] = (6, 7, 8)
+    # 旗舰大模型只读研判配置（阿里云百炼 DashScope OpenAI 兼容端点；密钥仅从 .env 读取）
+    DASHSCOPE_API_KEY: str = os.getenv("DASHSCOPE_API_KEY", "")
+    DASHSCOPE_BASE_URL: str = os.getenv(
+        "DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    )
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "qwen3.8-max")
+    LLM_FALLBACK_MODEL: str = os.getenv("LLM_FALLBACK_MODEL", "qwen-max")
+    LLM_TIMEOUT_SECONDS: int = _env_int("LLM_TIMEOUT_SECONDS", "60")
+    LLM_MAX_TOOL_STEPS: int = 4
+    VERIFIER_MAX_RETRIES: int = 2
     # 旧口径常量（09:00–17:30 固定工时/打卡窗/补卡月 3 次/加班月 16h）已随
     # PRD v0.5 作废删除，禁止复活；历史见 docs/archive 与 PRD 变更记录 v0.4
 
