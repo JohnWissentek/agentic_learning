@@ -1,8 +1,9 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/wechat_AI_assistant/.venv/bin/python",
+    "python.defaultInterpreterPath": "${workspaceFolder}/wechat_AI_assistant/chairman_assistant/.venv/bin/python",
     "python.venvFolders": [
         ".venv",
-        "wechat_AI_assistant/.venv",
+        "wechat_AI_assistant/chairman_assistant/.venv",
+        "wechat_AI_assistant/attendance_audit_integration/.venv",
         "agentic_observability_hub/.venv",
         "power_semiconductor_opportunities/.venv",
         "Boiler_FBG_Product_RD_Workflow/agentic_workflow/.venv"
@@ -12,8 +13,10 @@
     "python.terminal.activateEnvInCurrentTerminal": true,
     "python.analysis.extraPaths": [
         "${workspaceFolder}",
-        "${workspaceFolder}/wechat_AI_assistant",
-        "${workspaceFolder}/wechat_AI_assistant/src",
+        "${workspaceFolder}/wechat_AI_assistant/chairman_assistant",
+        "${workspaceFolder}/wechat_AI_assistant/chairman_assistant/src",
+        "${workspaceFolder}/wechat_AI_assistant/attendance_audit_integration/src",
+        "${workspaceFolder}/wechat_AI_assistant/wecom_report_agentic_analysis/src",
         "${workspaceFolder}/agentic_observability_hub/src",
         "${workspaceFolder}/power_semiconductor_opportunities/src",
         "${workspaceFolder}/Boiler_FBG_Product_RD_Workflow/agentic_workflow/src"

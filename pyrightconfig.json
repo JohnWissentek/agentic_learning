@@ -1,5 +1,5 @@
 {
-    "venvPath": "wechat_AI_assistant",
+    "venvPath": "wechat_AI_assistant/chairman_assistant",
     "venv": ".venv",
     "include": [
         "."
@@ -14,17 +14,19 @@
     ],
     "extraPaths": [
         ".",
-        "wechat_AI_assistant",
-        "wechat_AI_assistant/src"
+        "wechat_AI_assistant/chairman_assistant",
+        "wechat_AI_assistant/chairman_assistant/src",
+        "wechat_AI_assistant/attendance_audit_integration/src",
+        "wechat_AI_assistant/wecom_report_agentic_analysis/src"
     ],
     "executionEnvironments": [
         {
-            "root": "wechat_AI_assistant",
+            "root": "wechat_AI_assistant/chairman_assistant",
             "pythonVersion": "3.13",
             "extraPaths": [
-                "wechat_AI_assistant",
-                "wechat_AI_assistant/src",
-                "wechat_AI_assistant/.venv/lib/python3.13/site-packages"
+                "wechat_AI_assistant/chairman_assistant",
+                "wechat_AI_assistant/chairman_assistant/src",
+                "wechat_AI_assistant/chairman_assistant/.venv/lib/python3.13/site-packages"
             ]
         },
         {
