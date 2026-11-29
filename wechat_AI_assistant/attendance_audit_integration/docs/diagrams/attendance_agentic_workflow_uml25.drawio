@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="Antigravity-UML25-Generator" version="24.7.0">
+  <diagram id="attendance-agentic-uml25" name="考勤智能体工作流状态机 (UML 2.5)">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2280" pageHeight="1320" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="v_2" value="&lt;b&gt;企业微信考勤智能体工作流状态机（OMG UML 2.5 行为状态机标准）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1180" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_3" value="分工原则：常规满勤由 Python 纯代码放行 · 疑难案卷由单脑大模型动态查证（≤4步）· 后置 Python 客观验钞复核（返工≤2轮+熔断）· 企微余额经确认后安全写回" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1340" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_4" value="Python 确定性底盘" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#1e3a8a;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="28" width="170" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_5" value="旗舰大模型研判" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f3ff;strokeColor=#6d28d9;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#4c1d95;" vertex="1" parent="1">
+          <mxGeometry x="1605" y="28" width="150" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_6" value="Python 客观验钞" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#047857;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#065f46;" vertex="1" parent="1">
+          <mxGeometry x="1770" y="28" width="150" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_7" value="人类确认断点" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#78350f;" vertex="1" parent="1">
+          <mxGeometry x="1935" y="28" width="130" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_8" value="● 起点  ◉ 终点  ◇ 选择" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="2080" y="28" width="160" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_9" value="考勤智能体审计系统（含主审计执行区 与 正交并发定时调度区）" style="swimlane;startSize=38;rounded=1;arcSize=4;fillColor=#ffffff;strokeColor=#475569;strokeWidth=2;fontSize=14;fontStyle=1;fontColor=#0f172a;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="2200" height="1180" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_10" value="" style="ellipse;html=1;shape=startState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_9">
+          <mxGeometry x="38" y="195" width="32" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_11" value="阶段 1：数据同步与纯代码硬算（Python）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_9">
+          <mxGeometry x="200" y="120" width="385" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_12" value="entry / 拉取企微打卡、5类审批(含新字段)、6类汇报、实时余额与花名册&lt;br/&gt;do / 精确计算有效工时、4h抵扣上限、2次补办、审批流合规性与余额台账&lt;br/&gt;exit / 冻结本轮不可变事实快照；分离全绿灯项与待研判案卷袋" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_11">
+          <mxGeometry x="0" y="34" width="385" height="146" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_13" value="/ 锁定周期与&lt;br/&gt;触发类型" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_10" target="v_11">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_14" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontSize=12;" vertex="1" parent="v_9">
+          <mxGeometry x="660" y="192" width="36" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_15" value="算账完成" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_11" target="v_14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_16" value="阶段 2：智能体案卷研判（单脑旗舰大模型 · ReAct 动态查证循环）" style="swimlane;startSize=36;rounded=1;arcSize=4;fillColor=#faf5ff;strokeColor=#7c3aed;strokeWidth=2;fontSize=14;fontStyle=1;fontColor=#4c1d95;collapsible=0;" vertex="1" parent="v_9">
+          <mxGeometry x="890" y="80" width="740" height="350" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_17" value="[有加班/出差/异常或&lt;br/&gt;晨会待审案卷]&lt;br/&gt;/ 修复次数 = 0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.371;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_14" target="v_16">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-34" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_18" value="" style="ellipse;html=1;shape=startState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_16">
+          <mxGeometry x="24" y="118" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_19" value="旗舰大模型综合研判" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#f5f3ff;strokeColor=#6d28d9;strokeWidth=2;fontSize=14;fontColor=#4c1d95;" vertex="1" parent="v_16">
+          <mxGeometry x="128" y="55" width="352" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_20" value="entry / 读取冻结案卷快照、审批事由与日报摘要&lt;br/&gt;do / 审加班必要性与现场条件、比对日报矛盾、核对晨会名单并分三灯&lt;br/&gt;exit / 查证步数 +1；输出查档请求或结构化裁决草稿" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_19">
+          <mxGeometry x="0" y="34" width="352" height="116" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_21" value="/ 装入短编号" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_16" source="v_18" target="v_19">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_22" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontSize=12;" vertex="1" parent="v_16">
+          <mxGeometry x="545" y="112" width="36" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_23" value="思考完" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_16" source="v_19" target="v_22">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_24" value="" style="ellipse;html=1;shape=endState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_16">
+          <mxGeometry x="682" y="114" width="32" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_25" value="[无需查档 或&lt;br/&gt;else: 步数 ≥ 4]&lt;br/&gt;/ 交出草稿" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_16" source="v_22" target="v_24">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-34" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_26" value="按需调阅只读档案（Python 工具车间）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_16">
+          <mxGeometry x="128" y="242" width="385" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_27" value="do / 只读查库：完整日报、关联审批、前后打卡轨迹或晨会原文&lt;br/&gt;exit / 将真实原文贴回共享白板（物理无写权限）" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_26">
+          <mxGeometry x="0" y="34" width="385" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_28" value="[请求查原文 且&lt;br/&gt;查证步数 &lt; 4]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#b45309;fontSize=12;fontColor=#92400e;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_16" source="v_22" target="v_26">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="54" y="-22" as="offset"/>
+            <Array as="points">
+              <mxPoint x="563" y="288"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_29" value="档案返回 /&lt;br/&gt;送回新事实" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="v_16" source="v_26" target="v_19">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-18" y="0" as="offset"/>
+            <Array as="points">
+              <mxPoint x="78" y="288"/>
+              <mxPoint x="78" y="224"/>
+              <mxPoint x="216" y="224"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_30" value="阶段 3：Python 客观验钞复核" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#ecfdf5;strokeColor=#047857;strokeWidth=2;fontSize=14;fontColor=#065f46;" vertex="1" parent="v_9">
+          <mxGeometry x="1735" y="120" width="420" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_31" value="entry / 对照阶段 1 冻结事实快照逐项检验大模型输出&lt;br/&gt;do / 验 6 项硬事实：单号存在、件数 1:1、法定假禁调休、销售排除、4h/50元死线、无越权&lt;br/&gt;exit / 输出校验通过结论或精确报错清单" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_30">
+          <mxGeometry x="0" y="34" width="420" height="156" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_32" value="提交研判&lt;br/&gt;草稿" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.386;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_16" target="v_30">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_33" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontSize=12;" vertex="1" parent="v_9">
+          <mxGeometry x="1927" y="425" width="36" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_34" value="复核完成" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_30" target="v_33">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="36" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_35" value="[发现客观硬错 且 修复次数 &lt; 2] / 保留原事实带精确报错退回定点修复，修复次数 +1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#b45309;fontSize=12;fontColor=#92400e;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.65;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_33" target="v_16">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="22" as="offset"/>
+            <Array as="points">
+              <mxPoint x="1371" y="443"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_36" value="阶段 4：报表渲染与分渠道推送（Python）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_9">
+          <mxGeometry x="1240" y="595" width="420" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_37" value="entry / 剥离内部代码字段，按帕莫瑞与维恩科仪分主体排版&lt;br/&gt;do / 生成大白话周报、25日财务审计包、员工黄灯补证提醒与余额草稿&lt;br/&gt;exit / 归档完整审计轨迹日志" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_36">
+          <mxGeometry x="0" y="34" width="420" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_38" value="[else (全员常规满勤)] / 跳过大模型直接汇总" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#047857;fontSize=12;fontColor=#065f46;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_14" target="v_36">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset"/>
+            <Array as="points">
+              <mxPoint x="678" y="520"/>
+              <mxPoint x="1345" y="520"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_39" value="[全部客观校验通过] / 合并算账与研判结论" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#047857;fontSize=12;fontColor=#065f46;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_33" target="v_36">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-25" y="-16" as="offset"/>
+            <Array as="points">
+              <mxPoint x="1945" y="646"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_40" value="[else (修复次数 ≥ 2)]&lt;br/&gt;/ 熔断：仅未通过项&lt;br/&gt;标为转人工直审" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#dc2626;fontSize=12;fontColor=#991b1b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_33" target="v_36">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-58" y="12" as="offset"/>
+            <Array as="points">
+              <mxPoint x="2100" y="443"/>
+              <mxPoint x="2100" y="728"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_41" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontSize=12;" vertex="1" parent="v_9">
+          <mxGeometry x="1090" y="662" width="36" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_42" value="报告生成" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_36" target="v_41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_43" value="" style="ellipse;html=1;shape=endState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_9">
+          <mxGeometry x="1091" y="875" width="34" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_44" value="[仅周五晚提醒且不改余额]&lt;br/&gt;/ 发送异常提醒与周报" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_41" target="v_43">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_45" value="等待负责人 / 人事确认（人工断点）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontSize=14;fontColor=#78350f;" vertex="1" parent="v_9">
+          <mxGeometry x="635" y="610" width="330" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_46" value="entry / 推送待确认余额变动对比表与 25 日月审汇总&lt;br/&gt;do / 挂起等待人工核对并下达确认指令（绝不静默改数）" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_45">
+          <mxGeometry x="0" y="34" width="330" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_47" value="[else (需写回余额或&lt;br/&gt;25日封账)] / 推待确认表" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_41" target="v_45">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-30" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_48" value="收到驳回或修改意见 / 保留台账草稿等待重审" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#dc2626;fontSize=12;fontColor=#991b1b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_45" target="v_43">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="800" y="892"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_49" value="阶段 5：确定性安全写回与封账（Python）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_9">
+          <mxGeometry x="130" y="595" width="375" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_50" value="entry / 先读企微现网最新余额并校验期间无并发请假&lt;br/&gt;do / 调用 setoneuserquota 批量写回并附审计流水号；写封账锁&lt;br/&gt;exit / 立即回读企微余额复核一致，通知财务与人事归档" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_49">
+          <mxGeometry x="0" y="34" width="375" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_51" value="收到确认指令&lt;br/&gt;[身份与清单核验通过]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#047857;fontSize=12;fontColor=#065f46;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_45" target="v_49">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-28" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_52" value="" style="ellipse;html=1;shape=endState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_9">
+          <mxGeometry x="40" y="663" width="34" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_53" value="/ 归档完结" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_49" target="v_52">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-20" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_54" value="" style="line;strokeWidth=2;dashed=1;dashPattern=8 6;strokeColor=#64748b;fillColor=none;" vertex="1" parent="v_9">
+          <mxGeometry x="10" y="960" width="2180" height="10" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_55" value="&lt;b&gt;正交并发区域：定时调度守护器（独立并发运行，到点自动触发上方主状态机）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#475569;" vertex="1" parent="v_9">
+          <mxGeometry x="25" y="976" width="900" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_56" value="" style="ellipse;html=1;shape=startState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_9">
+          <mxGeometry x="55" y="1055" width="28" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_57" value="每周定时守护：周五晚全员周审" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_9">
+          <mxGeometry x="155" y="1015" width="540" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_58" value="do / 等待周五 19:00 触发（核对本周一至周五打卡、审批合规与日报对齐）&lt;br/&gt;exit / 派发周审事件启动主状态机（黄/红灯推本人与主管，5 工作日内清零）" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_57">
+          <mxGeometry x="0" y="30" width="540" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_59" value="/ 启动&lt;br/&gt;周调度" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_56" target="v_57">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_60" value="at(每周五 19:00)&lt;br/&gt;/ 触发一轮周审并继续守候" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.32;exitDx=0;exitDy=0;entryX=1;entryY=0.76;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_57" target="v_57">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="100" y="0" as="offset"/>
+            <Array as="points">
+              <mxPoint x="755" y="1051"/>
+              <mxPoint x="755" y="1100"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v_61" value="" style="line;direction=south;strokeWidth=1.5;dashed=1;dashPattern=6 6;strokeColor=#94a3b8;fillColor=none;" vertex="1" parent="v_9">
+          <mxGeometry x="1095" y="975" width="10" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_62" value="" style="ellipse;html=1;shape=startState;fillColor=#111827;strokeColor=#111827;" vertex="1" parent="v_9">
+          <mxGeometry x="1140" y="1055" width="28" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_63" value="每月定时守护：25 日财务统一月审与封账" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeLast=1;collapsible=0;marginBottom=0;rounded=1;arcSize=10;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=14;fontColor=#1e3a8a;" vertex="1" parent="v_9">
+          <mxGeometry x="1240" y="1015" width="560" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_64" value="do / 等待每月 25 日 20:00 触发（锁定上月 26 日至本月 25 日计薪周期）&lt;br/&gt;exit / 派发月审事件启动主状态机（出帕莫瑞/维恩科仪双表 + 余额写回确认）" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=12;fontColor=#1e293b;" vertex="1" parent="v_63">
+          <mxGeometry x="0" y="30" width="560" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_65" value="/ 启动&lt;br/&gt;月调度" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_62" target="v_63">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_66" value="at(每月 25 日 20:00)&lt;br/&gt;/ 触发一轮月审并继续守候" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;endSize=10;strokeWidth=2;strokeColor=#334155;fontSize=12;fontColor=#0f172a;labelBackgroundColor=#ffffff;exitX=1;exitY=0.32;exitDx=0;exitDy=0;entryX=1;entryY=0.76;entryDx=0;entryDy=0;" edge="1" parent="v_9" source="v_63" target="v_63">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="100" y="0" as="offset"/>
+            <Array as="points">
+              <mxPoint x="1860" y="1051"/>
+              <mxPoint x="1860" y="1100"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

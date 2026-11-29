@@ -31,19 +31,24 @@
 
 共 46 个模板，考勤假勤相关核心模板（5 启用 + 2 停用 + 1 售后）：
 
-| 模板名称 | 状态 | `template_id` | 关键控件与注意项 |
+| 模板名称 | 状态 | `template_id` | 关键控件与注意项（✅ 已于 2026-11-29 升级并服务端核验） |
 |---|---|---|---|
-| **请假** | 启用 | `Bs8114rcQrU1NHmkaEctMKKRDqSCo9YEdCeLAfjmv` | `*请假类型(Vacation)`、事由、附件 |
-| **打卡补卡** | 启用 | `Bs7zz7rsMzoj5roRdLbs2anYNgm3L1ifMq442xHMZ` | `*补卡(PunchCorrection)`、`*事由`、附件 |
-| **加班申请** | 启用 | `C4NvrtgmDKznbXFJCKEw5XGNyrw6dhLquQuNkq8Ze` | `*事由`、`*加班(Attendance, type=5, 按小时)` |
-| **外出申请** | 启用 | `3WK7K6pXKXzaUwzDh9KmqtjXGUvMThtDGwHAKzHo` | `*事由`、`*外出地点(Text 纯文本，非GPS控件)`、`*外出(Attendance, type=4, 按小时)`、附件 |
-| **出差申请** | 启用 | `ZvVcpYA7cWdCjM3hr8aDhde5CXcYfGw2pVhiDP` | `*事由`、`*出差地点(Text 纯文本)`、`*出差(Attendance, type=3, 按半天)`、附件 |
+| **请假** | 启用 | `Bs8114rcQrU1NHmkaEctMKKRDqSCo9YEdCeLAfjmv` | `*请假类型(Vacation)`、`*请假事由`（已改必填）、说明附件（已补病假医院证明提示） |
+| **打卡补卡** | 启用 | `Bs7zz7rsMzoj5roRdLbs2anYNgm3L1ifMq442xHMZ` | `*补卡(PunchCorrection)`、`*补卡事由`（已补提示）、`*补卡原因类型`（单选必填：出差漏卡/坐班故障核销）、说明附件；已勾选「仅相关成员可查看审批详情」 |
+| **加班申请** | 启用 | `C4NvrtgmDKznbXFJCKEw5XGNyrw6dhLquQuNkq8Ze` | `*加班事由`（已补必要性与产出提示）、`*加班(Attendance, type=5)`、`*加班类型`（5项单选必填）、`*关联项目与客户名称`（必填）、`*现场加班具备条件确认`（4项多选必填）、佐证附件（选填） |
+| **外出申请** | 启用 | `3WK7K6pXKXzaUwzDh9KmqtjXGUvMThtDGwHAKzHo` | `*外出事由`、`*外出地点(Text)`、`*外出(Attendance, type=4)`、`*外出类型`（3项单选必填：因公外出/中午离园就餐/携章或办事）、附件 |
+| **出差申请** | 启用 | `ZvVcpYA7cWdCjM3hr8aDhde5CXcYfGw2pVhiDP` | `*出差事由`（已补项目任务提示）、`*出差地点(Text)`、`*出差(Attendance, type=3, 按半天)`、`*出差性质`（4项单选必填）、`*食宿是否由主办方/客户承担`（4项单选必填）、附件 |
 | 调班 | 停用 | `3TmBRGbrvhHUfFufCrkhLPcEuVVZG1g4gRAmPjqT` | SwitchSchedule |
 | 审批打卡 | 停用 | `C4ZSXqUDpj3YC56tMDgUPvrKT62qYiU8dA7ijM9D2` | Location + 拍照 |
 | 售后 | 启用 | `3TmBRV4Y8frAbjKJ85SoXRzeCyHb16SsAfWxrjqv` | 订单退换维修单（非现场技术服务报告） |
 
-- **🚨 关键缺口（回调为 0）**：API 已授权 `Hermes Agent`（`1000016`），但**全部 46 个模板均未勾选接收事件回调**；而现代码未实现 `oa/getapprovalinfo` 定时批量拉取，导致系统实际拉不到审批单！
-- **审批流配置（✅ 已于 2026-11-29 修复）**：已清理「请假」各分支残留的 5 名已离职人员；将 `王楠` 移出 `技术支持` 分支使其直达 Priority 6（直交徐宏玮，消除自审）；将 `杨震` 补入 Priority 4 `产品开发`（徐宏玮审批，抄送王晓/杨丽丽）。
+- **审批流全量整改（✅ 全部 5 个模板均已于 2026-11-29 落地并服务端二次核验生效）**：
+  - 彻底清理 5 名已离职账号（高薇、刘页、肖豫宁、于艳丽、杨震旧账号），补齐在职杨震及陈晞/王晓/杨丽丽，统一对齐 7 条条件分支（销售 / 财务 / 运营支持 / 产品开发 / 技术支持 / 王楠 / 默认条件）；
+  - **`加班申请` 与 `出差申请`**：取消加班 `> 1 小时` 门槛，技术支持部 4 人（牛海庆、石志同、赵勇成、王旭）设为 **孔紫初初审 → 徐宏玮终审** 两级审批；王楠/运营支持/产品开发/默认条件直报徐宏玮；销售由杨丽丽审、财务由薛蕾审；
+  - **`请假`**：全部 7 条分支改为 **“主管 或 王晓”或签**（财务王晓本人为 `薛蕾 或 徐宏玮` 或签；技术支持 4 人为 `孔紫初 或 王晓` 单级或签并抄送王晓/杨丽丽/吕旭东/王楠/徐宏玮；默认分支节点名已由“王楠”改回“审批人”）；
+  - **`外出申请`**：取消 `≥ 1 小时` 门槛，6 部门分支及默认分支（徐宏玮）全部理顺；
+  - **`打卡补卡`**：彻底封死默认分支「申请人自选审批人」漏洞（改为固定徐宏玮审、抄送徐宏玮/王晓），并勾选「仅相关成员可查看审批详情」。
+- **说明**：全部 46 个模板仍未勾选事件回调，一阶段由代码定时批量拉取 `oa/getapprovalinfo` + `getapprovaldetail` 兜底全量同步。
 
 ---
 
