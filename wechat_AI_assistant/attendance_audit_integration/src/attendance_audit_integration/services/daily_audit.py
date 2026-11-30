@@ -799,13 +799,20 @@ def run_daily_audit(target_date: date) -> dict:
                     security_status=security_status,
                 )
 
-                cc_list = settings.ADMIN_EMAILS
-                mail_sender.send_html_email(
-                    subject="考勤对账确认 - %s" % name,
-                    html_content=email_body,
-                    to_email=email or "test_user@pomeroy.com.cn",
-                    cc_list=cc_list,
-                )
+                if email:
+                    cc_list = settings.ADMIN_EMAILS
+                    mail_sender.send_html_email(
+                        subject="考勤对账确认 - %s" % name,
+                        html_content=email_body,
+                        to_email=email,
+                        cc_list=cc_list,
+                    )
+                else:
+                    logger.warning(
+                        "员工 %s (%s) 未配置邮箱，跳过发送个人考勤对账确认邮件",
+                        name,
+                        userid,
+                    )
 
                 # Build anomaly summary row for daily report
                 deadline = (date.today() + timedelta(days=2)).strftime("%m-%d")

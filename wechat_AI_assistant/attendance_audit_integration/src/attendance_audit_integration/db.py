@@ -7,7 +7,7 @@ logger = get_logger(__name__)
 
 def get_db_connection():
     """Establish a connection to the PostgreSQL database."""
-    conn = psycopg2.connect(settings.DATABASE_URL)
+    conn = psycopg2.connect(settings.DATABASE_URL, connect_timeout=5)
     return conn
 
 def init_db():

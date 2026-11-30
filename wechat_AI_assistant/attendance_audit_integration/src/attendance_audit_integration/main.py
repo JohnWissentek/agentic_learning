@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
+import hmac
 
-from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, BackgroundTasks
 from fastapi.responses import Response, PlainTextResponse
 from pydantic import BaseModel
 from typing import Optional, List
@@ -17,6 +18,15 @@ from attendance_audit_integration.wxbiz_msg_crypt import WXBizMsgCrypt
 
 logger = get_logger(__name__)
 settings = config.settings
+
+
+def verify_admin_token(
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+) -> None:
+    """管理与运维接口鉴权：必须配置 ADMIN_API_TOKEN 且请求头 X-Admin-Token 严格匹配。"""
+    expected = settings.ADMIN_API_TOKEN
+    if not expected or not x_admin_token or not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(status_code=403, detail="Forbidden: invalid or missing X-Admin-Token.")
 
 
 @asynccontextmanager
@@ -143,7 +153,7 @@ class MonthlyAuditRequest(BaseModel):
     audit_date: Optional[str] = None  # Format: "YYYY-MM-DD" (Defaults to today)
     is_final: bool = False
 
-@app.post("/audit/run", summary="Manually trigger daily or monthly audit.")
+@app.post("/audit/run", summary="Manually trigger daily or monthly audit.", dependencies=[Depends(verify_admin_token)])
 def run_audit(req: AuditRequest, background_tasks: BackgroundTasks):
     """Trigger daily audit or monthly audit."""
     try:
@@ -161,7 +171,7 @@ def run_audit(req: AuditRequest, background_tasks: BackgroundTasks):
         background_tasks.add_task(audit_engine.run_daily_audit, target_date)
         return {"status": "success", "message": f"Daily audit queued for date {target_date.strftime('%Y-%m-%d')}."}
 
-@app.post("/audit/monthly", summary="Trigger monthly draft or final audit.")
+@app.post("/audit/monthly", summary="Trigger monthly draft or final audit.", dependencies=[Depends(verify_admin_token)])
 def run_monthly_audit_endpoint(req: MonthlyAuditRequest, background_tasks: BackgroundTasks):
     """Trigger monthly audit (draft or final)."""
     try:
@@ -173,20 +183,20 @@ def run_monthly_audit_endpoint(req: MonthlyAuditRequest, background_tasks: Backg
     version = "final" if req.is_final else "draft"
     return {"status": "success", "message": f"Monthly {version} audit queued for date {target_date.strftime('%Y-%m-%d')}."}
 
-@app.post("/audit/weekly", summary="Trigger weekly audit.")
+@app.post("/audit/weekly", summary="Trigger weekly audit.", dependencies=[Depends(verify_admin_token)])
 def run_weekly_audit(background_tasks: BackgroundTasks):
     """Trigger weekly audit report."""
     background_tasks.add_task(audit_engine.run_weekly_audit)
     return {"status": "success", "message": "Weekly audit report queued."}
 
-@app.post("/audit/check_expiry", summary="Scan and trigger overdue compensatory leave alerts.")
+@app.post("/audit/check_expiry", summary="Scan and trigger overdue compensatory leave alerts.", dependencies=[Depends(verify_admin_token)])
 def run_expiry_check(background_tasks: BackgroundTasks):
     """Trigger checking of 7-day overdue compensatory leaves."""
     background_tasks.add_task(audit_engine.check_compensatory_leave_expiry)
     return {"status": "success", "message": "Compensatory leave overdue checking task queued."}
 
 
-@app.post("/audit/vacation", summary="Sync WeCom vacation balances and run backlog/expiry audit.")
+@app.post("/audit/vacation", summary="Sync WeCom vacation balances and run backlog/expiry audit.", dependencies=[Depends(verify_admin_token)])
 def run_vacation_audit_endpoint(background_tasks: BackgroundTasks):
     """Trigger read-only WeCom vacation balance sync and anomaly alert report."""
     background_tasks.add_task(audit_engine.run_vacation_balance_audit)
@@ -226,7 +236,7 @@ def list_holidays(year: int = 2026):
     finally:
         conn.close()
 
-@app.post("/holidays", summary="Add a national holiday or makeup workday entry.")
+@app.post("/holidays", summary="Add a national holiday or makeup workday entry.", dependencies=[Depends(verify_admin_token)])
 def add_holiday(entry: HolidayEntry):
     """Add a single entry to the national_holidays table."""
     try:
@@ -252,7 +262,7 @@ def add_holiday(entry: HolidayEntry):
     finally:
         conn.close()
 
-@app.delete("/holidays/{holiday_id}", summary="Delete a national holiday entry by ID.")
+@app.delete("/holidays/{holiday_id}", summary="Delete a national holiday entry by ID.", dependencies=[Depends(verify_admin_token)])
 def delete_holiday(holiday_id: int):
     """Delete a single entry from the national_holidays table."""
     conn = get_db_connection()
@@ -269,7 +279,7 @@ def delete_holiday(holiday_id: int):
     finally:
         conn.close()
 
-@app.post("/holidays/seed/{year}", summary="Auto-seed holidays from chinesecalendar library.")
+@app.post("/holidays/seed/{year}", summary="Auto-seed holidays from chinesecalendar library.", dependencies=[Depends(verify_admin_token)])
 def seed_holidays(year: int):
     """One-time bootstrap: populate national_holidays table using the chinesecalendar library.
     After seeding, data should be manually maintained by the General Manager."""
@@ -278,7 +288,7 @@ def seed_holidays(year: int):
         raise HTTPException(status_code=500, detail=result["error"])
     return {"status": "success", **result}
 
-@app.post("/holidays/annual_reminder", summary="Trigger annual holiday input reminder email.")
+@app.post("/holidays/annual_reminder", summary="Trigger annual holiday input reminder email.", dependencies=[Depends(verify_admin_token)])
 def trigger_annual_reminder(background_tasks: BackgroundTasks):
     """Manually trigger the Dec 31 annual reminder email to the General Manager."""
     background_tasks.add_task(send_annual_holiday_reminder)
@@ -291,7 +301,7 @@ class TestEmailRequest(BaseModel):
     subject: str = "Test SMTP connection"
     message: str = "Hello! This is a test email sent from the WeCom Attendance Audit System."
 
-@app.post("/test/send_email", summary="Send a test SMTP email.")
+@app.post("/test/send_email", summary="Send a test SMTP email.", dependencies=[Depends(verify_admin_token)])
 def send_test_email(req: TestEmailRequest):
     """Trigger sending a simple HTML test email."""
     html_content = f"""

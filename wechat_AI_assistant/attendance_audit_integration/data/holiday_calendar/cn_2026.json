@@ -1,0 +1,47 @@
+{
+  "year": 2026,
+  "source": "国务院办公厅关于2026年部分节假日安排的通知（国办发明电〔2025〕7号，2025年11月4日发布，中国政府网）",
+  "statutory_basis": "《全国年节及纪念日放假办法》（2024年11月修订，2025年1月1日起施行）：全体公民放假的节日共 13 天——元旦 1 天、春节 4 天（除夕至正月初三）、清明 1 天、劳动节 2 天、端午 1 天、中秋 1 天、国庆 3 天",
+  "type_legend": {
+    "statutory": "法定节假日（全体公民放假的节日当天；加班按 300% 支付，不得以调休代替）",
+    "substitute_rest": "补假日（法定节日适逢周六/周日，在随后工作日补假；按休息日处理，加班可安排调休）",
+    "in_lieu_rest": "调休休息日（与调休上班日对调形成的休息日；按休息日处理，加班可安排调休）",
+    "makeup_workday": "调休上班日（周六/周日按国务院通知上班，按正常工作日考勤）"
+  },
+  "days": [
+    {"date": "2026-01-01", "type": "statutory", "festival": "元旦", "note": "周四，法定 1 天"},
+    {"date": "2026-01-02", "type": "in_lieu_rest", "festival": "元旦", "note": "周五，与 1 月 4 日（周日）上班对调"},
+    {"date": "2026-01-04", "type": "makeup_workday", "festival": "元旦", "note": "周日上班"},
+
+    {"date": "2026-02-14", "type": "makeup_workday", "festival": "春节", "note": "周六上班（农历腊月二十七）"},
+    {"date": "2026-02-16", "type": "statutory", "festival": "春节", "note": "周一，除夕"},
+    {"date": "2026-02-17", "type": "statutory", "festival": "春节", "note": "周二，正月初一"},
+    {"date": "2026-02-18", "type": "statutory", "festival": "春节", "note": "周三，正月初二"},
+    {"date": "2026-02-19", "type": "statutory", "festival": "春节", "note": "周四，正月初三"},
+    {"date": "2026-02-20", "type": "in_lieu_rest", "festival": "春节", "note": "周五，调休休息"},
+    {"date": "2026-02-23", "type": "in_lieu_rest", "festival": "春节", "note": "周一，调休休息（正月初七）"},
+    {"date": "2026-02-28", "type": "makeup_workday", "festival": "春节", "note": "周六上班"},
+
+    {"date": "2026-04-05", "type": "statutory", "festival": "清明节", "note": "周日，清明当日"},
+    {"date": "2026-04-06", "type": "substitute_rest", "festival": "清明节", "note": "周一，清明逢周日补假"},
+
+    {"date": "2026-05-01", "type": "statutory", "festival": "劳动节", "note": "周五"},
+    {"date": "2026-05-02", "type": "statutory", "festival": "劳动节", "note": "周六"},
+    {"date": "2026-05-04", "type": "substitute_rest", "festival": "劳动节", "note": "周一，5 月 2 日逢周六补假"},
+    {"date": "2026-05-05", "type": "in_lieu_rest", "festival": "劳动节", "note": "周二，与 5 月 9 日（周六）上班对调"},
+    {"date": "2026-05-09", "type": "makeup_workday", "festival": "劳动节", "note": "周六上班"},
+
+    {"date": "2026-06-19", "type": "statutory", "festival": "端午节", "note": "周五，端午当日"},
+
+    {"date": "2026-09-20", "type": "makeup_workday", "festival": "国庆节", "note": "周日上班"},
+    {"date": "2026-09-25", "type": "statutory", "festival": "中秋节", "note": "周五，中秋当日"},
+
+    {"date": "2026-10-01", "type": "statutory", "festival": "国庆节", "note": "周四"},
+    {"date": "2026-10-02", "type": "statutory", "festival": "国庆节", "note": "周五"},
+    {"date": "2026-10-03", "type": "statutory", "festival": "国庆节", "note": "周六"},
+    {"date": "2026-10-05", "type": "substitute_rest", "festival": "国庆节", "note": "周一，10 月 3 日逢周六补假"},
+    {"date": "2026-10-06", "type": "in_lieu_rest", "festival": "国庆节", "note": "周二，与 9 月 20 日（周日）上班对调"},
+    {"date": "2026-10-07", "type": "in_lieu_rest", "festival": "国庆节", "note": "周三，与 10 月 10 日（周六）上班对调"},
+    {"date": "2026-10-10", "type": "makeup_workday", "festival": "国庆节", "note": "周六上班"}
+  ]
+}

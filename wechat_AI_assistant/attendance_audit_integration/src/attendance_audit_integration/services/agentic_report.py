@@ -67,13 +67,15 @@ def _anomaly_sort_key(card: AnomalyCard) -> tuple[int, date, str]:
 
 
 def _clean_rich_text(text: str) -> str:
-    """清理企微汇报富文本中携带的 <div> / <br /> 等 HTML 标签，保留干净中文可读性。"""
+    """清理企微汇报富文本中携带的 <div> / <br /> 标签及固定“温馨提示”模板废话，保留干净正文。"""
     if not text:
         return ""
     s = re.sub(r"(?i)<\s*br\s*/?\s*>", "\n", str(text))
     s = re.sub(r"(?i)</\s*(div|p|li)\s*>", "\n", s)
     s = re.sub(r"<[^>]+>", "", s)
     s = html_lib.unescape(s)
+    # 剥离企微《现场每日10分钟工作报告》末尾固定提示语，避免多日汇报重复刷屏
+    s = re.sub(r"温馨提示[：:][\s\S]*?确保以下内容准确无误[。.]?", "", s)
     lines = [ln.strip() for ln in s.splitlines()]
     compact = "\n".join(ln for ln in lines if ln)
     return compact
@@ -139,7 +141,7 @@ def assemble_standard_report(
             else (emp_row.company_name if emp_row else settings.DEFAULT_COMPANY_B)
         )
         dept = dossier.department if dossier else (emp_row.dept if emp_row else "")
-        evidence = dossier.raw_evidence if dossier else RawEvidenceBundle()
+        evidence = _coerce_evidence(dossier.raw_evidence) if dossier else RawEvidenceBundle()
         anomalies.append(
             AnomalyCard(
                 badge=_LIGHT_BADGES[v.light],
@@ -159,7 +161,32 @@ def assemble_standard_report(
             )
         )
 
-    # 2. 收纳上期超 5 工作日未清零遗留项
+    # 2. 收纳阶段 1 纯代码硬算异常（疑似旷工 / 单侧缺卡 / 定位异常 / 审批流程不合规）
+    for h in hard_rules_result.get("hard_anomalies") or []:
+        h_light = _coerce_light(h.get("light", "yellow"))
+        h_date = h.get("event_date")
+        if isinstance(h_date, str):
+            h_date = date.fromisoformat(h_date)
+        anomalies.append(
+            AnomalyCard(
+                badge=_LIGHT_BADGES[h_light],
+                light=h_light,
+                employee_name=str(h.get("employee_name") or ""),
+                company_name=str(h.get("company_name") or settings.DEFAULT_COMPANY_B),
+                department=str(h.get("department") or ""),
+                event_date=h_date or period_start,
+                category_title=str(h.get("category_title") or ""),
+                rule_id=str(h.get("rule_id") or ""),
+                is_overdue_5d=False,
+                evidence=_coerce_evidence(h.get("evidence")),
+                verdict_reason=str(h.get("verdict_reason") or ""),
+                action_owner=str(h.get("action_owner") or ""),
+                recommended_action=str(h.get("recommended_action") or ""),
+                clearance_deadline=str(h.get("clearance_deadline") or ""),
+            )
+        )
+
+    # 3. 收纳上期超 5 工作日未清零遗留项
     overdue_items = list(alert_refresh_result.get("overdue_5d") or [])
     for item in overdue_items:
         emp_name = str(item.get("employee_name") or "")
@@ -270,6 +297,7 @@ def assemble_standard_report(
         resigned_leftovers=list(hard_rules_result.get("resigned_leftovers") or []),
         vacation_config_issues=list(hard_rules_result.get("vacation_config_issues") or []),
         interview_list=list(hard_rules_result.get("interview_list") or []),
+        missing_daily_reports=list(hard_rules_result.get("missing_daily_reports") or []),
         rolling_12m_warnings=list(hard_rules_result.get("rolling_12m_warnings") or []),
         trace=trace,
     )
@@ -312,6 +340,7 @@ def render_markdown_report(report: StandardAuditReport) -> str:
             "raw_approval_range": a.evidence.raw_approval_range or "—",
             "raw_approval_nodes": a.evidence.raw_approval_nodes or "—",
             "raw_approval_reason": a.evidence.raw_approval_reason or "（无）",
+            "raw_form_fields": a.evidence.raw_form_fields or "",
             "raw_daily_report": a.evidence.raw_daily_report or "未提交",
             "raw_service_report": a.evidence.raw_service_report or "不适用 / 未提交",
             "raw_morning_brief": a.evidence.raw_morning_brief or "无",
@@ -344,8 +373,13 @@ def render_markdown_report(report: StandardAuditReport) -> str:
                     "role_tag": r.role_tag,
                     "expected_days": r.expected_days,
                     "actual_days": r.actual_days,
+                    "reports_compare": (
+                        f"{r.actual_reports}/{r.expected_reports}"
+                        if r.expected_reports > 0
+                        else "免交"
+                    ),
                     "leave_breakdown": (
-                        f"{r.annual_leave_h}/{r.comp_leave_h}/{r.sick_leave_h}/{r.personal_leave_h}"
+                        f"{r.annual_leave_h}/{r.comp_leave_h}/{r.sick_leave_h}/{r.personal_leave_h}/{r.other_leave_h}"
                     ),
                     "deducted_h": r.deducted_h,
                     "unpaid_absence_h": r.unpaid_absence_h,
@@ -380,9 +414,11 @@ def render_markdown_report(report: StandardAuditReport) -> str:
             "resigned_leftovers": "；".join(report.resigned_leftovers) or "无",
             "vacation_config_issues": "；".join(report.vacation_config_issues) or "无",
             "interview_list": "；".join(report.interview_list) or "无",
+            "missing_daily_reports": "；".join(report.missing_daily_reports) or "全员已齐",
             "rolling_12m_warnings": "；".join(report.rolling_12m_warnings) or "无",
         },
         "trace": report.trace.model_dump(),
+        "data_gaps": list(report.data_gaps),
     }
     return tpl.render(**ctx)
 
@@ -509,17 +545,18 @@ def _sheet_xml(
 
 
 def _build_detail_sheet(title: str, note: str, rows: list[EmployeePeriodRow]) -> str:
-    cols = [13, 14, 15, 10, 10, 9, 9, 9, 9, 13, 13, 11, 12, 12, 12, 24, 26, 16]
+    cols = [13, 14, 15, 10, 10, 12, 9, 9, 9, 9, 9, 13, 13, 11, 12, 12, 12, 24, 26, 16]
     headers = [
         ("员工姓名", 3), ("部门", 3), ("身份标签", 3), ("应出勤(天)", 3), ("实出勤(天)", 3),
-        ("年假(h)", 3), ("调休假(h)", 3), ("病假(h)", 3), ("事假(h)", 3),
+        ("日报(实/应)", 3),
+        ("年假(h)", 3), ("调休假(h)", 3), ("病假(h)", 3), ("事假(h)", 3), ("其他假(h)", 3),
         ("本月非公抵扣(≤4h)", 3), ("建议无酬缺勤(h)", 3), ("疑似旷工(天)", 3),
         ("平日加班150%(h)", 3), ("周末调休加班(h)", 3), ("法定加班300%(h)", 3),
         ("出差与补助/饭补/高温建议(元)", 3), ("应有 vs 现网余额(年假/调休差额)", 3), ("本期灯号", 3),
     ]
     data_rows: list[tuple[list[tuple[str | int | float, int]], float]] = [
-        (_pad([(title, 1)], 18, 1), 32),
-        (_pad([(note, 2)], 18, 2), 24),
+        (_pad([(title, 1)], 20, 1), 32),
+        (_pad([(note, 2)], 20, 2), 24),
         (headers, 36),
     ]
     for r in rows:
@@ -534,13 +571,18 @@ def _build_detail_sheet(title: str, note: str, rows: list[EmployeePeriodRow]) ->
             f"年{r.expected_annual_h}/{r.live_annual_h}({ann_d}) "
             f"调{r.expected_comp_h}/{r.live_comp_h}({cmp_d})"
         )
+        rpt_txt = (
+            f"{r.actual_reports}/{r.expected_reports}"
+            if r.expected_reports > 0
+            else "免交"
+        )
         badge_style = 6 if "红" in r.status_badge else (7 if "黄" in r.status_badge else 8)
         data_rows.append(
             (
                 [
                     (r.name, 4), (r.dept, 4), (r.role_tag, 4), (r.expected_days, 4),
-                    (r.actual_days, 4), (r.annual_leave_h, 4), (r.comp_leave_h, 4),
-                    (r.sick_leave_h, 4), (r.personal_leave_h, 4), (r.deducted_h, 4),
+                    (r.actual_days, 4), (rpt_txt, 4), (r.annual_leave_h, 4), (r.comp_leave_h, 4),
+                    (r.sick_leave_h, 4), (r.personal_leave_h, 4), (r.other_leave_h, 4), (r.deducted_h, 4),
                     (r.unpaid_absence_h, 4), (r.suspected_absent_days, 4),
                     (r.ot_weekday_h, 4), (r.ot_weekend_h, 4), (r.ot_holiday_h, 4),
                     (trip_txt, 0), (quota_txt, 0), (r.status_badge, badge_style),
@@ -548,7 +590,7 @@ def _build_detail_sheet(title: str, note: str, rows: list[EmployeePeriodRow]) ->
                 28,
             )
         )
-    return _sheet_xml(data_rows, cols, merges=["A1:R1", "A2:R2"], freeze_row=3)
+    return _sheet_xml(data_rows, cols, merges=["A1:T1", "A2:T2"], freeze_row=3)
 
 
 def render_excel_report(report: StandardAuditReport, out_path: Path) -> Path:
@@ -713,6 +755,7 @@ def render_excel_report(report: StandardAuditReport, out_path: Path) -> Path:
         ("离职残留余额", report.resigned_leftovers),
         ("假期配置异常", report.vacation_config_issues),
         ("月抵扣超2次面谈名单", report.interview_list),
+        ("缺交日常工作日报名单", report.missing_daily_reports),
         ("近12月红线预警", report.rolling_12m_warnings),
     ):
         s5_rows.append((_pad([(lbl, 5), ("；".join(vals) or "无", 0)], 7, 0), 26))
@@ -993,6 +1036,30 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
             s_meta,
         )
     )
+    if report.data_gaps:
+        gap_html = "<br/>".join(f"· {_pdf_safe(g)}" for g in report.data_gaps[:20])
+        gap_tbl = Table(
+            [[Paragraph(
+                f"<b>⛔ 数据不完整：本期企业微信有 {len(report.data_gaps)} 处数据拉取失败，"
+                f"以下结论不能直接用于核算工资、补贴或处分；本次未推进年度基数与抵扣账本。</b><br/>{gap_html}",
+                s_card,
+            )]],
+            colWidths=[750],
+        )
+        gap_tbl.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FEE2E2")),
+                    ("BOX", (0, 0), (-1, -1), 1.2, colors.HexColor("#DC2626")),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        story.append(Spacer(1, 3 * mm))
+        story.append(gap_tbl)
     story.append(Spacer(1, 5 * mm))
 
     def _styled_table(data: list[list[Any]], col_widths: list[float]) -> Table:
@@ -1013,6 +1080,12 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
             )
         )
         return tbl
+
+    def _pdf_clip(text: str, limit: int = 650) -> str:
+        s = str(text or "")
+        if len(s) <= limit:
+            return s
+        return s[:limit] + "…（完整原文见同名 Excel/MD 归档）"
 
     # ── 板块一：本期总览看板 ──────────────────────────────────────────────────
     story.append(Paragraph("一、本期总览看板", s_h2))
@@ -1060,31 +1133,56 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
     story.append(
         _styled_table(
             sum_rows,
-            [175, 42, 42, 42, 42, 54, 58, 62, 62, 62, 54, 75],
+            [170, 40, 40, 40, 40, 52, 56, 62, 62, 62, 54, 72],
         )
     )
 
-    # ── 板块二：高优先级异常案卷与原始证据 ────────────────────────────────────
+    # ── 板块二：高优先级异常案卷与原始证据（按项分行，支持自动跨页不爆框） ──────
     story.append(Paragraph("二、高优先级异常案卷明细（每条均附原始打卡、审批与日报证据）", s_h2))
     if not report.anomalies:
         story.append(Paragraph("本期无红/黄灯异常案卷，全员考勤与审批记录均正常。", s_card))
     else:
         for idx, a in enumerate(report.anomalies, start=1):
             ev = a.evidence
-            card_html = (
-                f"<b>{idx}. {_pdf_safe(a.badge)} {_pdf_safe(a.employee_name)}</b>"
-                f"（{_pdf_safe(a.company_name)} · {_pdf_safe(a.department)}）｜"
-                f"{a.event_date.isoformat()} ｜ {_pdf_safe(a.category_title)}（规则 {_pdf_safe(a.rule_id)}）<br/>"
-                f"① 原始打卡：{_pdf_safe(ev.raw_punches)}<br/>"
-                f"② 原始审批：单号 {_pdf_safe(ev.raw_approval_no or '无')} ｜ {_pdf_safe(ev.raw_approval_type or '—')}"
-                f" ｜ {_pdf_safe(ev.raw_approval_status or '—')} ｜ 节点：{_pdf_safe(ev.raw_approval_nodes or '—')}"
-                f" ｜ 事由原文：{_pdf_safe(ev.raw_approval_reason or '（无）')}<br/>"
-                f"③ 原始汇报：日报={_pdf_safe(ev.raw_daily_report)} ｜ 服务报告={_pdf_safe(ev.raw_service_report)}"
-                f" ｜ 晨会={_pdf_safe(ev.raw_morning_brief)}<br/>"
-                f"④ 判定理由：{_pdf_safe(a.verdict_reason)}<br/>"
-                f"⑤ 建议处理：{_pdf_safe(a.action_owner)} — {_pdf_safe(a.recommended_action)}"
-                f"（截止日：{_pdf_safe(a.clearance_deadline or '—')}）"
-            )
+            card_rows = [
+                [
+                    Paragraph(
+                        f"<b>{idx}. {_pdf_safe(a.badge)} {_pdf_safe(a.employee_name)}</b>"
+                        f"（{_pdf_safe(a.company_name)} · {_pdf_safe(a.department)}）｜"
+                        f"{a.event_date.isoformat()} ｜ {_pdf_safe(a.category_title)}（规则 {_pdf_safe(a.rule_id)}）",
+                        s_card,
+                    )
+                ],
+                [Paragraph(f"① 原始打卡：{_pdf_safe(_pdf_clip(ev.raw_punches, 600))}", s_card)],
+                [
+                    Paragraph(
+                        f"② 原始审批：单号 {_pdf_safe(ev.raw_approval_no or '无')} ｜ {_pdf_safe(ev.raw_approval_type or '—')}"
+                        f" ｜ {_pdf_safe(ev.raw_approval_status or '—')}"
+                        f" ｜ 提交：{_pdf_safe(ev.raw_approval_submit_time or '—')}"
+                        f" ｜ 时段：{_pdf_safe(ev.raw_approval_range or '—')}"
+                        f" ｜ 审批链：{_pdf_safe(ev.raw_approval_nodes or '—')}"
+                        + (f" ｜ 表单项：{_pdf_safe(ev.raw_form_fields)}" if ev.raw_form_fields else "")
+                        + f" ｜ 事由原文：{_pdf_safe(_pdf_clip(ev.raw_approval_reason or '（无）', 300))}",
+                        s_card,
+                    )
+                ],
+                [
+                    Paragraph(
+                        f"③ 原始汇报：日报={_pdf_safe(_pdf_clip(ev.raw_daily_report, 650))}"
+                        f" ｜ 服务报告={_pdf_safe(_pdf_clip(ev.raw_service_report, 200))}"
+                        f" ｜ 晨会={_pdf_safe(_pdf_clip(ev.raw_morning_brief, 200))}",
+                        s_card,
+                    )
+                ],
+                [Paragraph(f"④ 判定理由：{_pdf_safe(_pdf_clip(a.verdict_reason, 650))}", s_card)],
+                [
+                    Paragraph(
+                        f"⑤ 建议处理：{_pdf_safe(a.action_owner)} — {_pdf_safe(_pdf_clip(a.recommended_action, 500))}"
+                        f"（截止日：{_pdf_safe(a.clearance_deadline or '—')}）",
+                        s_card,
+                    )
+                ],
+            ]
             bg = (
                 colors.HexColor("#FEF2F2")
                 if (a.light == TrafficLight.RED or a.is_overdue_5d)
@@ -1095,7 +1193,7 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
                 if (a.light == TrafficLight.RED or a.is_overdue_5d)
                 else colors.HexColor("#FCD34D")
             )
-            card_tbl = Table([[Paragraph(card_html, s_card)]], colWidths=[770])
+            card_tbl = Table(card_rows, colWidths=[750])
             card_tbl.setStyle(
                 TableStyle(
                     [
@@ -1103,8 +1201,8 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
                         ("BOX", (0, 0), (-1, -1), 0.8, border),
                         ("LEFTPADDING", (0, 0), (-1, -1), 8),
                         ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                        ("TOPPADDING", (0, 0), (-1, -1), 5),
-                        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                        ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
                     ]
                 )
             )
@@ -1116,7 +1214,7 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
     det_headers = [
         Paragraph(_pdf_safe(h), s_hdr)
         for h in [
-            "姓名", "部门", "身份标签", "应/实出勤", "请假(年/调/病/事)",
+            "姓名", "部门", "身份标签", "应/实出勤", "日报(实/应)", "请假(年/调/病/事/其他)",
             "月抵扣(≤4h)", "无酬缺勤(h)", "疑似旷工", "加班(平/周/法)",
             "出差与补贴建议", "应有 vs 现网余额", "灯号",
         ]
@@ -1133,13 +1231,22 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
                 if r.trip_days > 0 or (r.subsidy_yuan + r.meal_yuan + r.high_temp_yuan) > 0
                 else "无"
             )
+            rpt_s = (
+                f"{r.actual_reports}/{r.expected_reports}"
+                if r.expected_reports > 0
+                else "免交"
+            )
             t_rows.append(
                 [
                     Paragraph(_pdf_safe(r.name), s_cell),
                     Paragraph(_pdf_safe(r.dept), s_cell),
                     Paragraph(_pdf_safe(r.role_tag), s_cell),
                     Paragraph(f"{r.expected_days}/{r.actual_days}", s_cell),
-                    Paragraph(f"{r.annual_leave_h}/{r.comp_leave_h}/{r.sick_leave_h}/{r.personal_leave_h}", s_cell),
+                    Paragraph(rpt_s, s_cell),
+                    Paragraph(
+                        f"{r.annual_leave_h}/{r.comp_leave_h}/{r.sick_leave_h}/{r.personal_leave_h}/{r.other_leave_h}",
+                        s_cell,
+                    ),
                     Paragraph(str(r.deducted_h), s_cell),
                     Paragraph(str(r.unpaid_absence_h), s_cell),
                     Paragraph(str(r.suspected_absent_days), s_cell),
@@ -1149,7 +1256,7 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
                     Paragraph(_pdf_safe(r.status_badge), s_cell),
                 ]
             )
-        story.append(_styled_table(t_rows, [46, 62, 64, 48, 70, 50, 50, 44, 64, 96, 120, 56]))
+        story.append(_styled_table(t_rows, [42, 50, 58, 42, 42, 68, 46, 46, 40, 58, 84, 118, 56]))
         story.append(Spacer(1, 3 * mm))
 
     # ── 板块四：管理层与人事专项提示 ──────────────────────────────────────────
@@ -1168,11 +1275,12 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
     mgmt_rows = [
         [Paragraph("专项核查项", s_hdr), Paragraph("本期汇总结果", s_hdr)],
         [Paragraph("调休超 32h 名单（仅推 PM/管理层）", s_cell), Paragraph(_pdf_safe(backlog_txt), s_cell)],
-        [Paragraph("企微余额双向对账差异", s_cell), Paragraph(_pdf_safe(diff_txt), s_cell)],
+        [Paragraph("企微余额双向对账差异", s_cell), Paragraph(_pdf_safe(_pdf_clip(diff_txt, 900)), s_cell)],
+        [Paragraph("缺交日常工作日报名单（按人汇总）", s_cell), Paragraph(_pdf_safe(_pdf_clip("；".join(report.missing_daily_reports) or "全员已齐", 900)), s_cell)],
         [Paragraph("月抵扣超 2 次面谈名单", s_cell), Paragraph(_pdf_safe("；".join(report.interview_list) or "无"), s_cell)],
         [Paragraph("离职残留 / 假期配置 / 12 月预警", s_cell), Paragraph(_pdf_safe("；".join(report.resigned_leftovers + report.vacation_config_issues + report.rolling_12m_warnings) or "无"), s_cell)],
     ]
-    story.append(_styled_table(mgmt_rows, [190, 580]))
+    story.append(_styled_table(mgmt_rows, [185, 565]))
 
     # ── 板块五：数据与验钞留痕 ────────────────────────────────────────────────
     tr = report.trace
@@ -1182,7 +1290,7 @@ def render_pdf_report(report: StandardAuditReport, out_path: Path) -> Path:
         [Paragraph("年度基数与同步数据量", s_cell), Paragraph(_pdf_safe(f"{tr.baseline_status} ｜ 打卡 {tr.punch_count} 条 / 审批 {tr.approval_count} 张 / 汇报 {tr.journal_count} 份 / 实时余额 {tr.quota_count} 人"), s_cell)],
         [Paragraph("上期红黄灯回刷与验钞结果", s_cell), Paragraph(_pdf_safe(f"回刷 {tr.prev_open_total} 条（清零 {tr.prev_cleared} / 超5日 {tr.prev_overdue_5d}）｜ 大模型送审 {tr.llm_case_count} 条（绿灯免审 {tr.auto_green_count} 人）｜ 首轮过 {tr.verify_pass_first} / 修复过 {tr.verify_pass_retry} / 熔断 {tr.verify_circuit_break}"), s_cell)],
     ]
-    story.append(_styled_table(trace_rows, [190, 580]))
+    story.append(_styled_table(trace_rows, [185, 565]))
 
     doc.build(story)
     return out_path
@@ -1203,6 +1311,14 @@ def render_english_email_body(report: StandardAuditReport) -> str:
     else:
         cycle_en = "On-Demand Attendance Audit Report"
 
+    gap_notice = (
+        '<p style="background-color:#fee2e2;border:1px solid #dc2626;padding:10px;color:#991b1b;">'
+        f"<strong>DATA INCOMPLETE:</strong> {len(report.data_gaps)} WeCom data fetch(es) failed for this period. "
+        "The findings below must not be used for payroll, allowance or disciplinary decisions until the "
+        "audit is re-run successfully. See the red banner at the top of the attached PDF for details.</p>"
+        if report.data_gaps
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
@@ -1211,6 +1327,7 @@ def render_english_email_body(report: StandardAuditReport) -> str:
     {cycle_en} — {escape(report.period_code)}
   </h2>
   <p>Hello,</p>
+  {gap_notice}
   <p>
     Please find attached the <strong>Attendance Audit Report (PDF)</strong> along with the supporting
     multi-sheet <strong>Excel workbook (.xlsx)</strong> covering the audit period

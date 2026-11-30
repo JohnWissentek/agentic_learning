@@ -74,9 +74,9 @@ class TestDynamicWorkHours:
         assert verdict.actual_work_hours < 4.0
 
     def test_exactly_4_hours_actual_work_is_pending(self):
-        """实际工作恰满 4h（含边界）→ 待核销而非旷工。"""
+        """下午 14:00 到岗未碰午休窗口，不扣午休：14:00–18:30 实际工作 4.5h → 待核销而非旷工（2026-11-30 P0-3 口径）。"""
         verdict = evaluate_daily_work_hours(WORKDAY, _dt("14:00"), _dt("18:30"))
-        assert verdict.actual_work_hours == 4.0
+        assert verdict.actual_work_hours == 4.5
         assert verdict.status == "pending_reconciliation"
 
     def test_punch_order_violation_raises(self):

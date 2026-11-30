@@ -4,6 +4,14 @@
 > **本期核对区间**：`{{ period_start }}` 至 `{{ period_end }}`（{{ period_days_note }}）  
 > **报告生成时间**：{{ generated_at }}  
 > **系统模式**：只读审计报告（本系统绝不自动修改企业微信数据，所有核销、补单与余额调整请按本报告人工处理，下次定时审计将自动回刷最新结果）
+{% if data_gaps %}
+
+> [!CAUTION]
+> **⛔ 数据不完整：本期企业微信有 {{ data_gaps | length }} 处数据拉取失败，以下结论不能直接用于核算工资、补贴或处分。** 本次未推进年度基数与抵扣账本，修复网络/权限后请手动重跑。
+{% for g in data_gaps -%}
+> - {{ g }}
+{% endfor %}
+{% endif %}
 
 ---
 
@@ -32,7 +40,7 @@
 - **② 原始审批记录**：
   - 审批单号：`{{ item.raw_approval_no | default("无对应已批单据") }}`｜类型：{{ item.raw_approval_type | default("—") }}｜状态：{{ item.raw_approval_status | default("—") }}
   - 提交时间：{{ item.raw_approval_submit_time | default("—") }}｜审批起止：{{ item.raw_approval_range | default("—") }}
-  - 审批节点记录：{{ item.raw_approval_nodes | default("—") }}
+  - 审批节点记录：{{ item.raw_approval_nodes | default("—") }}{% if item.raw_form_fields %}｜表单项：{{ item.raw_form_fields }}{% endif %}
   - 申请人填写事由原文：> {{ item.raw_approval_reason | default("（无）") }}
 - **③ 原始汇报与晨会记录**：
   - 现场/每日日报：{{ item.raw_daily_report | default("未提交") }}
@@ -51,10 +59,10 @@
 {% for entity in entity_ledgers -%}
 ### 3.{{ loop.index }} {{ entity.company_name }}（共 {{ entity.rows | length }} 人）
 
-| 姓名 | 部门 | 身份标签 | 应出勤(天) | 实出勤(天) | 请假(年/调/病/事,h) | 本月已抵扣(≤4h) | 建议无酬缺勤(h) | 疑似旷工(天) | 加班(平/周/法,h) | 出差(天)及补助/饭补/高温建议(元) | 年假/调休应有 vs 现网(差额h) | 本期灯号 |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 姓名 | 部门 | 身份标签 | 应出勤(天) | 实出勤(天) | 日报(实/应) | 请假(年/调/病/事/其他,h) | 本月已抵扣(≤4h) | 建议无酬缺勤(h) | 疑似旷工(天) | 加班(平/周/法,h) | 出差(天)及补助/饭补/高温建议(元) | 年假/调休应有 vs 现网(差额h) | 本期灯号 |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 {% for r in entity.rows -%}
-| {{ r.name }} | {{ r.dept }} | {{ r.role_tag }} | {{ r.expected_days }} | {{ r.actual_days }} | {{ r.leave_breakdown }} | {{ r.deducted_h }} | {{ r.unpaid_absence_h }} | {{ r.suspected_absent_days }} | {{ r.ot_breakdown }} | {{ r.trip_and_allowance }} | {{ r.quota_compare }} | {{ r.status_badge }} |
+| {{ r.name }} | {{ r.dept }} | {{ r.role_tag }} | {{ r.expected_days }} | {{ r.actual_days }} | {{ r.reports_compare }} | {{ r.leave_breakdown }} | {{ r.deducted_h }} | {{ r.unpaid_absence_h }} | {{ r.suspected_absent_days }} | {{ r.ot_breakdown }} | {{ r.trip_and_allowance }} | {{ r.quota_compare }} | {{ r.status_badge }} |
 {% endfor %}
 
 {% endfor %}
@@ -89,6 +97,7 @@
 - **离职人员残留余额**：{{ health.resigned_leftovers | default("无") }}
 - **年假异常 / 首次工作时间缺失 / 病假 0 限额**：{{ health.vacation_config_issues | default("无") }}
 - **当月非公缺口抵扣超 2 次（主管面谈名单）**：{{ health.interview_list | default("无") }}
+- **本周缺交日常工作日报名单（按人汇总）**：{{ health.missing_daily_reports | default("全员已齐") }}
 - **近 12 个月红线临近预警（旷工 ≥ 2 天 或 打卡异常 ≥ 3 次）**：{{ health.rolling_12m_warnings | default("无") }}
 
 ---

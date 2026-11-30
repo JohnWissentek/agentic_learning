@@ -179,7 +179,40 @@ def verify_verdicts(
                 )
             )
 
-        # 4d. 客观待命日饭补上限 50 元；空调室内或非 6–8 月高温津贴必须为 0 元
+        # 4d. 客观待命日饭补上限 50 元；正常出差补助/饭补/高温津贴上限 100 元；空调室内或非 6–8 月高温津贴必须为 0 元
+        if v.recommended_subsidy_yuan > 100.0 + 1e-6:
+            errors.append(
+                VerificationError(
+                    case_id=cid,
+                    check_code="SUBSIDY_CAP_EXCEEDED",
+                    message=(
+                        f"案卷 {cid} 建议出差补助 {v.recommended_subsidy_yuan} 元"
+                        f"超过单日上限 100.0 元"
+                    ),
+                )
+            )
+        if v.recommended_meal_yuan > settings.NORMAL_MEAL_CAP_YUAN + 1e-6:
+            errors.append(
+                VerificationError(
+                    case_id=cid,
+                    check_code="MEAL_CAP_EXCEEDED",
+                    message=(
+                        f"案卷 {cid} 建议饭补 {v.recommended_meal_yuan} 元"
+                        f"超过单日上限 {settings.NORMAL_MEAL_CAP_YUAN} 元"
+                    ),
+                )
+            )
+        if v.recommended_high_temp_yuan > settings.HIGH_TEMP_OUTDOOR_YUAN + 1e-6:
+            errors.append(
+                VerificationError(
+                    case_id=cid,
+                    check_code="HIGH_TEMP_CAP_EXCEEDED",
+                    message=(
+                        f"案卷 {cid} 建议高温津贴 {v.recommended_high_temp_yuan} 元"
+                        f"超过单日上限 {settings.HIGH_TEMP_OUTDOOR_YUAN} 元"
+                    ),
+                )
+            )
         if v.is_objective_standby and v.recommended_meal_yuan > settings.STANDBY_MEAL_CAP_YUAN:
             errors.append(
                 VerificationError(

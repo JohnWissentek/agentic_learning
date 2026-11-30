@@ -221,6 +221,7 @@ flowchart TD
     baseline_svc -->|"动态工时公式"| work_hours["work_hours.py"]
     baseline_svc -->|"排班与调休日判定"| holiday["holiday.py"]
     baseline_svc -->|"瞬移速度距离计算"| geo["geo.py"]
+    baseline_svc -->|"按计薪周期26~25日累计被动抵扣"| payroll_cycle["payroll_cycle.py"]
     judge_svc["services/agentic_judge.py<br/>阶段2单脑研判与验钞循环"] -->|"读取模型配置"| config
     judge_svc -->|"读写案卷与裁决契约"| schemas
     judge_svc -->|"调用客观验钞与工具白名单"| verifier
@@ -245,6 +246,7 @@ flowchart TD
     wf_svc -->|"读配置"| config["config.py"]
     wf_svc -->|"引用红区契约"| schemas["schemas.py"]
     wf_svc -->|"打日志"| logger["logger.py"]
+    wf_svc -->|"读法定节假日与补班日"| db["db.py"]
 ```
 
 📖 **图解**：Slice 0 物理隔离三大红区文件：`schemas.py`（纯 Pydantic v2 数据契约，零外部模块依赖）、`prompts/audit_system.py`（集中式系统提示词与不可信文本隔离围栏）与 `verifier.py`（阶段 3 客观验钞纯函数与只读工具白名单）。后续 Slice 1–3 按垂直薄切片接入时同步增补对应子图。

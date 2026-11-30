@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import re
 import time
 
 import httpx
@@ -22,6 +23,17 @@ _CHECKIN_USER_BATCH_SIZE = 100
 # 重试参数
 _MAX_RETRIES = 3
 _INITIAL_BACKOFF_SECONDS = 1.0
+
+
+def _mask_url(url: str) -> str:
+    """日志打码：隐藏 access_token / corpsecret，防止密钥落入日志。"""
+    return re.sub(r"(access_token|corpsecret)=[^&\s]+", r"\1=***", str(url))
+
+
+def _record_error(errors: list[str] | None, message: str) -> None:
+    """把企微拉数失败信息追加到调用方提供的缺口清单（不提供时仅写日志）。"""
+    if errors is not None:
+        errors.append(message)
 
 
 def _retry_request(
@@ -59,13 +71,13 @@ def _retry_request(
                 wait = initial_backoff * (2 ** attempt)
                 logger.warning(
                     "HTTP %s %s attempt %d/%d failed (%s), retrying in %.1fs...",
-                    method, url, attempt + 1, max_retries + 1, exc, wait,
+                    method, _mask_url(url), attempt + 1, max_retries + 1, exc, wait,
                 )
                 time.sleep(wait)
             else:
                 logger.error(
                     "HTTP %s %s failed after %d attempts: %s",
-                    method, url, max_retries + 1, exc,
+                    method, _mask_url(url), max_retries + 1, exc,
                 )
 
     raise last_exc  # type: ignore[misc]
@@ -125,12 +137,24 @@ class WeComAPIClient:
             logger.error("API exception in fetch_users: %s", exc)
             return []
 
-    def fetch_punches(self, start_timestamp: int, end_timestamp: int, user_ids: list) -> list:
+    def fetch_punches(
+        self,
+        start_timestamp: int,
+        end_timestamp: int,
+        user_ids: list,
+        *,
+        errors: list[str] | None = None,
+    ) -> list:
         """Fetch checkin logs; useridlist 按批拆分以防超限。"""
         if not user_ids:
             return []
 
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_punches (token): %s", exc)
+            _record_error(errors, "打卡接口获取企微凭证失败：%s" % exc)
+            return []
         url = "https://qyapi.weixin.qq.com/cgi-bin/checkin/getcheckindata?access_token=%s" % token
         all_rows: list = []
 
@@ -149,8 +173,16 @@ class WeComAPIClient:
                     all_rows.extend(data.get("checkindata", []))
                 else:
                     logger.error("Error fetching punches batch: %s", data.get("errmsg"))
+                    _record_error(
+                        errors,
+                        "打卡接口返回错误（%s ~ %s，code=%s）：%s"
+                        % (start_timestamp, end_timestamp, data.get("errcode"), data.get("errmsg")),
+                    )
             except Exception as exc:
                 logger.error("API exception in fetch_punches: %s", exc)
+                _record_error(
+                    errors, "打卡接口拉取失败（%s ~ %s）：%s" % (start_timestamp, end_timestamp, exc)
+                )
 
         return all_rows
 
@@ -162,9 +194,15 @@ class WeComAPIClient:
         *,
         size: int = 100,
         max_pages: int = 20,
+        errors: list[str] | None = None,
     ) -> list[str]:
         """按时间区间与可选模板 ID 分页拉取企微审批单号列表（/cgi-bin/oa/getapprovalinfo）。"""
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_approval_ids (token): %s", exc)
+            _record_error(errors, "审批单号接口获取企微凭证失败：%s" % exc)
+            return []
         url = "https://qyapi.weixin.qq.com/cgi-bin/oa/getapprovalinfo?access_token=%s" % token
         cursor = 0
         seen: set[str] = set()
@@ -190,6 +228,11 @@ class WeComAPIClient:
                         data.get("errmsg"),
                         data.get("errcode"),
                     )
+                    _record_error(
+                        errors,
+                        "审批单号接口返回错误（模板 %s，code=%s）：%s"
+                        % (template_id, data.get("errcode"), data.get("errmsg")),
+                    )
                     break
 
                 for sp_no in data.get("sp_no_list", []) or []:
@@ -203,13 +246,19 @@ class WeComAPIClient:
                 cursor = next_cursor
             except Exception as exc:
                 logger.error("API exception in fetch_approval_ids: %s", exc)
+                _record_error(errors, "审批单号接口拉取失败（模板 %s）：%s" % (template_id, exc))
                 break
 
         return sp_nos
 
-    def fetch_approval_detail(self, approval_no: str) -> dict:
+    def fetch_approval_detail(self, approval_no: str, *, errors: list[str] | None = None) -> dict:
         """Fetch detail information for a specific approval form ID."""
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_approval_detail (token): %s", exc)
+            _record_error(errors, "审批详情接口获取企微凭证失败（单号 %s）：%s" % (approval_no, exc))
+            return {}
         url = (
             "https://qyapi.weixin.qq.com/cgi-bin/oa/getapprovaldetail?access_token=%s" % token
         )
@@ -221,9 +270,15 @@ class WeComAPIClient:
             if data.get("errcode") == 0:
                 return data.get("info", {})
             logger.error("Error fetching approval %s: %s", approval_no, data.get("errmsg"))
+            _record_error(
+                errors,
+                "审批详情接口返回错误（单号 %s，code=%s）：%s"
+                % (approval_no, data.get("errcode"), data.get("errmsg")),
+            )
             return {}
         except Exception as exc:
             logger.error("API exception in fetch_approval_detail: %s", exc)
+            _record_error(errors, "审批详情接口拉取失败（单号 %s）：%s" % (approval_no, exc))
             return {}
 
     def fetch_journal_record_list(
@@ -234,9 +289,15 @@ class WeComAPIClient:
         *,
         limit: int = 100,
         max_pages: int = 20,
+        errors: list[str] | None = None,
     ) -> list[str]:
         """官方汇报接口第一步：分页拉取汇报记录 UUID 列表（/cgi-bin/oa/journal/get_record_list）。"""
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_journal_record_list (token): %s", exc)
+            _record_error(errors, "汇报列表接口获取企微凭证失败：%s" % exc)
+            return []
         url = (
             "https://qyapi.weixin.qq.com/cgi-bin/oa/journal/get_record_list?access_token=%s"
             % token
@@ -265,6 +326,11 @@ class WeComAPIClient:
                         data.get("errmsg"),
                         data.get("errcode"),
                     )
+                    _record_error(
+                        errors,
+                        "汇报列表接口返回错误（模板 %s，code=%s）：%s"
+                        % (template_id, data.get("errcode"), data.get("errmsg")),
+                    )
                     break
 
                 for uuid in data.get("journaluuid_list", []) or []:
@@ -280,13 +346,19 @@ class WeComAPIClient:
                 cursor = next_cursor
             except Exception as exc:
                 logger.error("API exception in fetch_journal_record_list: %s", exc)
+                _record_error(errors, "汇报列表接口拉取失败（模板 %s）：%s" % (template_id, exc))
                 break
 
         return uuids
 
-    def fetch_journal_record_detail(self, journaluuid: str) -> dict:
+    def fetch_journal_record_detail(self, journaluuid: str, *, errors: list[str] | None = None) -> dict:
         """官方汇报接口第二步：按 journaluuid 拉取汇报详情（/cgi-bin/oa/journal/get_record_detail）。"""
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_journal_record_detail (token): %s", exc)
+            _record_error(errors, "汇报详情接口获取企微凭证失败：%s" % exc)
+            return {}
         url = (
             "https://qyapi.weixin.qq.com/cgi-bin/oa/journal/get_record_detail?access_token=%s"
             % token
@@ -304,9 +376,14 @@ class WeComAPIClient:
                 data.get("errmsg"),
                 data.get("errcode"),
             )
+            _record_error(
+                errors,
+                "汇报详情接口返回错误（code=%s）：%s" % (data.get("errcode"), data.get("errmsg")),
+            )
             return {}
         except Exception as exc:
             logger.error("API exception in fetch_journal_record_detail: %s", exc)
+            _record_error(errors, "汇报详情接口拉取失败：%s" % exc)
             return {}
 
     def fetch_daily_reports(
@@ -314,6 +391,8 @@ class WeComAPIClient:
         start_timestamp: int,
         end_timestamp: int,
         template_ids: list[str] | None = None,
+        *,
+        errors: list[str] | None = None,
     ) -> list[dict]:
         """使用官方两步汇报接口批量拉取工作日报与现场技术支持工作报告详情。"""
         if template_ids is not None:
@@ -332,13 +411,13 @@ class WeComAPIClient:
 
         for tpl_id in target_templates:
             uuids = self.fetch_journal_record_list(
-                start_timestamp, end_timestamp, template_id=tpl_id
+                start_timestamp, end_timestamp, template_id=tpl_id, errors=errors
             )
             for uuid in uuids:
                 if uuid in seen_uuids:
                     continue
                 seen_uuids.add(uuid)
-                detail = self.fetch_journal_record_detail(uuid)
+                detail = self.fetch_journal_record_detail(uuid, errors=errors)
                 if not detail:
                     continue
                 detail.setdefault("journal_uuid", uuid)
@@ -369,11 +448,18 @@ class WeComAPIClient:
             logger.error("API exception in fetch_vacation_corp_conf: %s", exc)
             return []
 
-    def fetch_user_vacation_quota(self, userid: str) -> list[dict]:
+    def fetch_user_vacation_quota(
+        self, userid: str, *, errors: list[str] | None = None
+    ) -> list[dict]:
         """只读拉取单个员工的假期余额列表（/cgi-bin/oa/vacation/getuservacationquota）。"""
         if not userid:
             return []
-        token = self.get_access_token()
+        try:
+            token = self.get_access_token()
+        except Exception as exc:
+            logger.error("API exception in fetch_user_vacation_quota (token): %s", exc)
+            _record_error(errors, "假期余额接口获取企微凭证失败（%s）：%s" % (userid, exc))
+            return []
         url = (
             "https://qyapi.weixin.qq.com/cgi-bin/oa/vacation/getuservacationquota?access_token=%s"
             % token
@@ -389,10 +475,15 @@ class WeComAPIClient:
                 data.get("errmsg"),
                 data.get("errcode"),
             )
+            _record_error(
+                errors,
+                "假期余额接口返回错误（%s，code=%s）：%s"
+                % (userid, data.get("errcode"), data.get("errmsg")),
+            )
             return []
         except Exception as exc:
             logger.error("API exception in fetch_user_vacation_quota(%s): %s", userid, exc)
+            _record_error(errors, "假期余额接口拉取失败（%s）：%s" % (userid, exc))
             return []
-
 
 wecom_client = WeComAPIClient()

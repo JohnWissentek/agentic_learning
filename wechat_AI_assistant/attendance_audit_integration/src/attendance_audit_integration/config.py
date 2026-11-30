@@ -63,6 +63,7 @@ class Settings:
 
     TEST_MODE: bool = _env_bool("TEST_MODE", "true")
     TEST_RECIPIENT_EMAIL: str = os.getenv("TEST_RECIPIENT_EMAIL", "")
+    ADMIN_API_TOKEN: str = os.getenv("ADMIN_API_TOKEN", "")
 
     # 企微日报模板 ID（F4，可选覆盖；留空时默认遍历 WECOM_JOURNAL_TEMPLATES 全部 6 个启用模板）
     WECOM_DAILY_REPORT_TEMPLATE_ID: str = os.getenv("WECOM_DAILY_REPORT_TEMPLATE_ID", "")
@@ -147,6 +148,13 @@ class Settings:
     LUNCH_DEFAULT_HOURS: float = 0.5
     LUNCH_EXTENDED_HOURS: float = 1.0
     FULL_DAY_HOURS: float = 8.0  # 1 天假 = 8 小时
+    HALF_DAY_LEAVE_HOURS: float = 4.0  # 已批短假 ≥ 4h 视为半天假，当天不再扣午休
+    # 两级审批流程（孔紫初初审 → 徐宏玮终审）于 2026-11-29 企微后台改造生效，之前提交的单据不追溯
+    TECH_SUPPORT_TWO_LEVEL_EFFECTIVE_DATE: str = "2026-11-29"
+    TECH_SUPPORT_FIRST_APPROVER_IDS: tuple[str, ...] = ("KongZiChu",)
+    TECH_SUPPORT_FIRST_APPROVER_NAMES: tuple[str, ...] = ("孔紫初",)
+    TECH_SUPPORT_FINAL_APPROVER_IDS: tuple[str, ...] = ("XuHongWei", "XuHongWei@ZhiNengGaoSuJingMiCeShi")
+    TECH_SUPPORT_FINAL_APPROVER_NAMES: tuple[str, ...] = ("徐宏玮",)
     # 被动抵扣与缺勤（制度 3.2.1 / 3.1.5.2 / 3.2.4）
     PASSIVE_OFFSET_MONTHLY_CAP_HOURS: float = 4.0
     PASSIVE_OFFSET_TALK_THRESHOLD_COUNT: int = 2  # 当月被动抵扣 >2 次 → 主管面谈
@@ -172,7 +180,10 @@ class Settings:
     )
     LLM_MODEL: str = os.getenv("LLM_MODEL", "qwen3.8-max")
     LLM_FALLBACK_MODEL: str = os.getenv("LLM_FALLBACK_MODEL", "qwen-max")
-    LLM_TIMEOUT_SECONDS: int = _env_int("LLM_TIMEOUT_SECONDS", "60")
+    LLM_TIMEOUT_SECONDS: int = _env_int("LLM_TIMEOUT_SECONDS", "120")
+    LLM_STREAM_CHUNK_TIMEOUT_SECONDS: int = _env_int("LLM_STREAM_CHUNK_TIMEOUT_SECONDS", "35")
+    LLM_HEARTBEAT_INTERVAL_SECONDS: int = _env_int("LLM_HEARTBEAT_INTERVAL_SECONDS", "5")
+    LLM_BATCH_SIZE: int = _env_int("LLM_BATCH_SIZE", "5")
     LLM_MAX_TOOL_STEPS: int = 4
     VERIFIER_MAX_RETRIES: int = 2
     # 旧口径常量（09:00–17:30 固定工时/打卡窗/补卡月 3 次/加班月 16h）已随

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -58,6 +59,7 @@ def _build_initial_messages(dossiers: Sequence[CaseDossier]) -> list[dict[str, A
         block = {
             "case_id": d.case_id,
             "employee_name": d.employee_name,
+            "wecom_userid": d.wecom_userid,
             "company_name": d.company_name,
             "department": d.department,
             "role": d.role,
@@ -72,6 +74,11 @@ def _build_initial_messages(dossiers: Sequence[CaseDossier]) -> list[dict[str, A
             "raw_punches": ev.raw_punches,
             "raw_approval_no": ev.raw_approval_no,
             "raw_approval_type": ev.raw_approval_type,
+            "raw_approval_submit_time": ev.raw_approval_submit_time,
+            "raw_approval_range": ev.raw_approval_range,
+            "raw_approval_nodes": ev.raw_approval_nodes,
+            "raw_service_report": ev.raw_service_report,
+            "raw_form_fields": ev.raw_form_fields,
             "raw_approval_reason_fenced": wrap_untrusted_text(
                 f"{d.case_id}/approval_reason", ev.raw_approval_reason
             ),
@@ -238,14 +245,14 @@ def _run_inner_react_round(
         return None, tool_steps, llm_calls
 
 
-def run_agentic_judgement_with_verification(
+def _run_single_batch_judgement(
     dossiers: Sequence[CaseDossier],
     llm_caller: Callable[[list[dict[str, Any]]], dict[str, Any]],
     toolbox: ReadonlyArchiveToolbox | None = None,
     max_tool_steps: int = 4,
     max_retries: int = 2,
 ) -> dict[str, Any]:
-    """执行阶段 2 单脑 ReAct 研判 + 阶段 3 Python 客观验钞 + 有界返工与局部熔断。"""
+    """执行单个批次的阶段 2 ReAct 研判 + 阶段 3 Python 客观验钞 + 有界返工与局部熔断。"""
     if not dossiers:
         return {
             "verdicts": [],
@@ -267,13 +274,28 @@ def run_agentic_judgement_with_verification(
 
     for attempt in range(max_retries + 1):
         rem_budget = max(max_tool_steps - total_tool_steps, 0)
-        parsed, steps, calls = _run_inner_react_round(
-            messages=messages,
-            llm_caller=llm_caller,
-            toolbox=active_toolbox,
-            max_tool_steps=max_tool_steps,
-            remaining_budget=rem_budget,
-        )
+        try:
+            parsed, steps, calls = _run_inner_react_round(
+                messages=messages,
+                llm_caller=llm_caller,
+                toolbox=active_toolbox,
+                max_tool_steps=max_tool_steps,
+                remaining_budget=rem_budget,
+            )
+        except PermissionError:
+            raise
+        except Exception as exc:
+            logger.error("阶段 2 大模型调用失败，触发降级熔断转人工直审: %s", exc)
+            total_llm_calls += 1
+            last_errors = [
+                VerificationError(
+                    case_id=d.case_id,
+                    check_code="LLM_CALL_FAILED",
+                    message=f"大模型接口调用失败（{exc}），已降级转人工直审",
+                )
+                for d in dossiers
+            ]
+            break
         total_tool_steps += steps
         total_llm_calls += calls
 
@@ -315,6 +337,18 @@ def run_agentic_judgement_with_verification(
         last_errors = v_res.errors
         if attempt < max_retries:
             retries_used += 1
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": json.dumps(
+                        {
+                            "action": "final",
+                            "verdicts": [v.model_dump(mode="json") for v in last_verdicts],
+                        },
+                        ensure_ascii=False,
+                    ),
+                }
+            )
             err_lines = "\n".join(
                 f"- [{e.case_id}] ({e.check_code}) {e.message}" for e in v_res.errors
             )
@@ -363,8 +397,88 @@ def run_agentic_judgement_with_verification(
     }
 
 
+def run_agentic_judgement_with_verification(
+    dossiers: Sequence[CaseDossier],
+    llm_caller: Callable[[list[dict[str, Any]]], dict[str, Any]],
+    toolbox: ReadonlyArchiveToolbox | None = None,
+    max_tool_steps: int = 4,
+    max_retries: int = 2,
+    batch_size: int = 0,
+) -> dict[str, Any]:
+    """执行阶段 2 单脑 ReAct 研判 + 阶段 3 客观验钞（支持按批分包送审与实时进度日志）。"""
+    total = len(dossiers)
+    if total == 0:
+        return _run_single_batch_judgement(
+            [], llm_caller, toolbox=toolbox, max_tool_steps=max_tool_steps, max_retries=max_retries
+        )
+
+    if batch_size <= 0 or total <= batch_size:
+        return _run_single_batch_judgement(
+            dossiers, llm_caller, toolbox=toolbox, max_tool_steps=max_tool_steps, max_retries=max_retries
+        )
+
+    batches = [dossiers[i : i + batch_size] for i in range(0, total, batch_size)]
+    total_batches = len(batches)
+    all_verdicts: list[CaseVerdict] = []
+    agg = {
+        "verify_pass_first": 0,
+        "verify_pass_retry": 0,
+        "verify_circuit_break": 0,
+        "total_tool_steps": 0,
+        "retries_used": 0,
+        "llm_calls": 0,
+    }
+    completed = 0
+    for idx, chunk in enumerate(batches, start=1):
+        t0 = time.monotonic()
+        logger.info(
+            "[大模型分包进度] 开始第 %d/%d 批（本批 %d 件，累计 %d/%d 件）",
+            idx,
+            total_batches,
+            len(chunk),
+            completed,
+            total,
+        )
+        res = _run_single_batch_judgement(
+            chunk,
+            llm_caller,
+            toolbox=toolbox,
+            max_tool_steps=max_tool_steps,
+            max_retries=max_retries,
+        )
+        all_verdicts.extend(res["verdicts"])
+        for k in agg:
+            agg[k] += int(res[k])
+        completed += len(chunk)
+        logger.info(
+            "[大模型分包进度] 第 %d/%d 批完成（耗时 %.1fs | 进度 %d/%d 件 | 本批首轮过=%d 修复过=%d 熔断=%d）",
+            idx,
+            total_batches,
+            time.monotonic() - t0,
+            completed,
+            total,
+            res["verify_pass_first"],
+            res["verify_pass_retry"],
+            res["verify_circuit_break"],
+        )
+
+    return {"verdicts": all_verdicts, **agg}
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    content = str(raw_text or "").strip()
+    if content.startswith("```"):
+        lines = content.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        content = "\n".join(lines).strip()
+    return content
+
+
 class BailianOpenAICaller:
-    """阿里云百炼（DashScope）OpenAI 兼容接口调用器（显式超时 + 主备降级）。"""
+    """阿里云百炼（DashScope）OpenAI 兼容调用器（流式看门狗心跳 + 进度日志 + 主备降级）。"""
 
     def __init__(
         self,
@@ -373,41 +487,125 @@ class BailianOpenAICaller:
         model: str | None = None,
         fallback_model: str | None = None,
         timeout_seconds: int | None = None,
+        stream: bool = True,
+        chunk_timeout_seconds: float | None = None,
+        heartbeat_interval_seconds: float | None = None,
     ) -> None:
         self.api_key = api_key if api_key is not None else settings.DASHSCOPE_API_KEY
         self.base_url = (base_url or settings.DASHSCOPE_BASE_URL).rstrip("/")
         self.model = model or settings.LLM_MODEL
         self.fallback_model = fallback_model or settings.LLM_FALLBACK_MODEL
         self.timeout_seconds = timeout_seconds or settings.LLM_TIMEOUT_SECONDS
+        self.stream = stream
+        self.chunk_timeout_seconds = float(
+            chunk_timeout_seconds
+            if chunk_timeout_seconds is not None
+            else settings.LLM_STREAM_CHUNK_TIMEOUT_SECONDS
+        )
+        self.heartbeat_interval_seconds = float(
+            heartbeat_interval_seconds
+            if heartbeat_interval_seconds is not None
+            else settings.LLM_HEARTBEAT_INTERVAL_SECONDS
+        )
 
-    def _post_chat(self, model_name: str, messages: list[dict[str, Any]]) -> dict[str, Any]:
-        if not self.api_key:
-            raise RuntimeError("未配置 DASHSCOPE_API_KEY，无法调用阿里云百炼大模型")
-        url = f"{self.base_url}/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
+    def _build_body(self, model_name: str, messages: list[dict[str, Any]], stream: bool) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": model_name,
             "messages": messages,
             "temperature": 0.1,
             "response_format": {"type": "json_object"},
         }
+        if stream:
+            body["stream"] = True
         if model_name.lower().startswith("qwen3"):
             body["enable_thinking"] = False
+        return body
+
+    def _post_chat_stream(self, model_name: str, messages: list[dict[str, Any]]) -> dict[str, Any]:
+        url = f"{self.base_url}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        body = self._build_body(model_name, messages, stream=True)
+        # 工业看门狗超时：单帧读取间隔超过 chunk_timeout_seconds 即立刻判死线，正常吐字期间不断连
+        timeout = httpx.Timeout(
+            connect=15.0,
+            read=self.chunk_timeout_seconds,
+            write=30.0,
+            pool=15.0,
+        )
+        chunks: list[str] = []
+        frame_count = 0
+        received_chars = 0
+        t0 = time.monotonic()
+        last_hb = t0
+
+        with httpx.Client(timeout=timeout) as client:
+            with client.stream("POST", url, headers=headers, json=body) as resp:
+                resp.raise_for_status()
+                for raw_line in resp.iter_lines():
+                    if not raw_line:
+                        continue
+                    line = raw_line.strip()
+                    if not line.startswith("data:"):
+                        continue
+                    payload = line[5:].strip()
+                    if payload == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(payload)
+                    except json.JSONDecodeError:
+                        continue
+                    choices = event.get("choices") or []
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") or {}
+                    piece = delta.get("content")
+                    if piece:
+                        chunks.append(piece)
+                        frame_count += 1
+                        received_chars += len(piece)
+                    now = time.monotonic()
+                    if now - last_hb >= self.heartbeat_interval_seconds:
+                        joined_so_far = "".join(chunks)
+                        approx_cases = joined_so_far.count('"case_id"')
+                        logger.info(
+                            "[大模型流式心跳] 模型=%s | 已耗时=%.1fs | 收到帧=%d | 已输出=%d字 | 约完成=%d件",
+                            model_name,
+                            now - t0,
+                            frame_count,
+                            received_chars,
+                            approx_cases,
+                        )
+                        last_hb = now
+
+        full_text = _strip_json_fences("".join(chunks))
+        logger.info(
+            "[大模型流式完成] 模型=%s | 总耗时=%.1fs | 共收到帧=%d | 总输出=%d字",
+            model_name,
+            time.monotonic() - t0,
+            frame_count,
+            len(full_text),
+        )
+        return json.loads(full_text)
+
+    def _post_chat(self, model_name: str, messages: list[dict[str, Any]]) -> dict[str, Any]:
+        if not self.api_key:
+            raise RuntimeError("未配置 DASHSCOPE_API_KEY，无法调用阿里云百炼大模型")
+        if self.stream:
+            return self._post_chat_stream(model_name, messages)
+        url = f"{self.base_url}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        body = self._build_body(model_name, messages, stream=False)
         with httpx.Client(timeout=float(self.timeout_seconds)) as client:
             resp = client.post(url, headers=headers, json=body)
             resp.raise_for_status()
             data = resp.json()
-        content = str(data["choices"][0]["message"]["content"] or "").strip()
-        if content.startswith("```"):
-            lines = content.splitlines()
-            if lines and lines[0].startswith("```"):
-                lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            content = "\n".join(lines).strip()
+        content = _strip_json_fences(data["choices"][0]["message"]["content"])
         return json.loads(content)
 
     def __call__(self, messages: list[dict[str, Any]]) -> dict[str, Any]:

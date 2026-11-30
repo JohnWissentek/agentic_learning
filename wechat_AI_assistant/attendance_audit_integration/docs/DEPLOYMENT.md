@@ -14,7 +14,7 @@
 - **依赖服务**：
   - 共享 PostgreSQL 容器（外部 Docker 网络 `docker_wissentek`）
   - 企业微信 OpenAPI（ECS 出口 IP `39.104.202.152` 已在企微「企业可信 IP」白名单）
-  - 阿里云百炼 DashScope OpenAI 兼容接口（`qwen3.8-max` 自动传 `enable_thinking: false` 防超时，备选 `qwen-max`）
+  - 阿里云百炼 DashScope OpenAI 兼容接口（`qwen3.8-max` 自动传 `enable_thinking: false` + SSE 流式帧间 35 秒看门狗心跳 + 每批 5 件分包送审进度日志，异常自动降级 `qwen-max`）
   - 企业邮箱 SMTP（在线测试期 `TEST_MODE=true` 双重锁定仅发 `john.xu@palmarytech.com`、零抄送）
   - 金蝶云星空 Web API（二阶段可选，阶段一留空自动降级跳过）
 
@@ -55,7 +55,13 @@ DASHSCOPE_API_KEY=<复用共用百炼 Key，禁止硬编码进源码>
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 LLM_MODEL=qwen3.8-max
 LLM_FALLBACK_MODEL=qwen-max
-LLM_TIMEOUT_SECONDS=60
+LLM_TIMEOUT_SECONDS=120
+LLM_STREAM_CHUNK_TIMEOUT_SECONDS=35
+LLM_HEARTBEAT_INTERVAL_SECONDS=5
+LLM_BATCH_SIZE=5
+
+# --- HTTP 管理/运维接口鉴权令牌（留空时 /audit/*、/test/*、POST/DELETE /holidays* 一律返回 403，不影响 Cron CLI 与企微回调）---
+ADMIN_API_TOKEN=
 
 # --- 测试模式拦截（试运行务必保持 true，确认真实报告无误后再切 false）---
 TEST_MODE=true
@@ -133,6 +139,8 @@ curl -fsS http://127.0.0.1:8088/
 docker exec wecom-attendance-app python -c "from datetime import datetime; print(datetime.now())"
 
 # 3. 首次建表与同步花名册（历史表仍保留兼容）
+#    每年初请播种法定节假日日历（周审/月审会读取 national_holidays；表里没有当期数据时自动用 chinesecalendar 推算并写日志警告）
+#    curl -X POST http://127.0.0.1:8088/holidays/seed/2027
 docker exec wecom-attendance-app python -m attendance_audit_integration.cli init-db
 docker exec wecom-attendance-app python -m attendance_audit_integration.cli sync-roster
 ```

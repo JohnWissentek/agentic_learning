@@ -44,6 +44,7 @@ class RawEvidenceBundle(BaseModel):
     raw_approval_range: str = ""
     raw_approval_nodes: str = ""
     raw_approval_reason: str = ""
+    raw_form_fields: str = ""
     raw_daily_report: str = "未提交"
     raw_service_report: str = "不适用 / 未提交"
     raw_morning_brief: str = "无"
@@ -124,10 +125,13 @@ class EmployeePeriodRow(BaseModel):
     role_tag: str
     expected_days: float = 0.0
     actual_days: float = 0.0
+    expected_reports: int = 0
+    actual_reports: int = 0
     annual_leave_h: float = 0.0
     comp_leave_h: float = 0.0
     sick_leave_h: float = 0.0
     personal_leave_h: float = 0.0
+    other_leave_h: float = 0.0
     deducted_h: float = 0.0
     unpaid_absence_h: float = 0.0
     suspected_absent_days: float = 0.0
@@ -215,5 +219,8 @@ class StandardAuditReport(BaseModel):
     resigned_leftovers: list[str] = Field(default_factory=list)
     vacation_config_issues: list[str] = Field(default_factory=list)
     interview_list: list[str] = Field(default_factory=list)
+    missing_daily_reports: list[str] = Field(default_factory=list)
     rolling_12m_warnings: list[str] = Field(default_factory=list)
+    data_gaps: list[str] = Field(default_factory=list)
+    data_complete: bool = True
     trace: AuditTraceSummary
