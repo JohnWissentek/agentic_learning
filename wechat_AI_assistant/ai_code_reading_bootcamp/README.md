@@ -33,11 +33,18 @@
 
 ## 本目录文件清单
 
+- **[code_fundamentals_and_code_book/（🔥强烈推荐先看！计算机与编程底层内功心法 + 《编码》核心精粹 5 篇）](code_fundamentals_and_code_book/README.md)**：
+  - [01_编程语言造词法与英文缩写潜规则.md](code_fundamentals_and_code_book/01_编程语言造词法与英文缩写潜规则.md)：揭秘程序员 50 年祖传的「留头砍尾」「抽干元音」「看长相知身份」与「5 大动词门派」
+  - [02_Python解释器与编译器工作原理_代码是怎么跑起来的.md](code_fundamentals_and_code_book/02_Python解释器与编译器工作原理_代码是怎么跑起来的.md)：看穿切词（Lexer）→ 语法树（AST）→ 字节码（Bytecode）→ 调用栈（Call Stack）四道工序
+  - [03_编码精粹一_从手电筒开关到逻辑门与加法器.md](code_fundamentals_and_code_book/03_编码精粹一_从手电筒开关到逻辑门与加法器.md)：《编码》第 1～12 章浓缩——物理开关串并联怎么变成 `and/or/not` 逻辑门与二进制加法器
+  - [04_编码精粹二_从触发器内存到CPU自动执行机器码.md](code_fundamentals_and_code_book/04_编码精粹二_从触发器内存到CPU自动执行机器码.md)：《编码》第 14～19 章浓缩——反馈自锁回路怎么记住变量 `x=5`，CPU 时钟与叫号机怎么自动跑程序
+  - [05_编码精粹三_从01机器码到操作系统与Python高级语言.md](code_fundamentals_and_code_book/05_编码精粹三_从01机器码到操作系统与Python高级语言.md)：《编码》第 20～25 章浓缩——从 01 机器码、汇编、C 语言到操作系统与 Python 全链路合龙
 - [01_Antigravity_IDE读码武器库.md](01_Antigravity_IDE读码武器库.md)：Antigravity IDE 原生导航、折叠、跳转、查调用链与离线透视脚本实操
 - [02_一眼找到任何项目的入口与地图.md](02_一眼找到任何项目的入口与地图.md)：网页前端 / 网站后端 / 定时命令行 / AI 工作流找入口全攻略 + 你的两大项目全景地图
 - [03_Python与网页代码速成词典.md](03_Python与网页代码速成词典.md)：结合你自己项目的真实代码，用大白话逐个拆解高频 Python 语法、命名习惯与网页结构
 - [04_实战演练_顺通考勤审计与董事长助理.md](04_实战演练_顺通考勤审计与董事长助理.md)：双项目手把手跟车演练 + 6 道自测题（附答案） + 精准指挥 AI 调错模板
-- [scripts/xray_code.py](scripts/xray_code.py)：零依赖离线「代码 X 光机」——高铁无网时在终端跑一行命令，瞬间打印任意文件或目录的清晰骨架
+- [scripts/xray_code.py](scripts/xray_code.py)：零依赖离线「代码 X 光机」——高铁无网时在终端跑一行命令，瞬间打印任意文件或目录的清晰骨架并自动保存至 [xray_reports/](xray_reports/)
+- [scripts/enable_chinese_hover_docs.py](scripts/enable_chinese_hover_docs.py)：本机 Python 3.13 标准库「官方原生级中文悬浮提示（Hover Docstring）」一键注入脚本
 
 ---
 
