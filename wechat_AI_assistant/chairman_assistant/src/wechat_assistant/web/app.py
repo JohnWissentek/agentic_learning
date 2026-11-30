@@ -33,6 +33,7 @@ COOKIE_NAME = "chairman_cockpit_session"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
+# region 【第 1 块】Web 驾驶舱 API 请求体契约 (Pydantic Schemas)
 def _validate_optional_iso_date(v: str | None) -> str | None:
     if v is None:
         return None
@@ -141,8 +142,10 @@ class CompleteItemBody(BaseModel):
 
 class VerifyCodeBody(BaseModel):
     code: str = Field(min_length=6, max_length=6)
+# endregion
 
 
+# region 【第 2 块】驾驶舱鉴权与防暴力破解 (AuthManager: 6位微信验证码 + 180天签名Cookie)
 class AuthManager:
     """Rate-limited 6-digit WeChat login code + signed 180d Cookie + optional magic link."""
 
@@ -222,8 +225,10 @@ class AuthManager:
             return int(data.get("exp", 0)) > time.time()
         except Exception:
             return False
+# endregion
 
 
+# region 【第 3 块】工作日早晚简报排版与 08:30/18:00 定时调度 (build_daily_digest_message & _daily_digest_scheduler)
 def build_daily_digest_message(ov: dict[str, Any], kind: str, magic_url: str) -> str:
     """Build v2.0 flat independent task-card Morning/Evening WeChat digest (zero repetition)."""
     today = ov["today"]
@@ -385,8 +390,10 @@ async def _daily_digest_scheduler(engine: ChiefOfStaffEngine, gateway: WeComGate
         except Exception as exc:
             logging.getLogger("uvicorn.error").warning("Daily digest scheduler error: %s", type(exc).__name__)
         await asyncio.sleep(30)
+# endregion
 
 
+# region 【第 4 块 ⭐核心】长耗时微信心跳协程与 FastAPI 总装配工厂 (run_turn_with_heartbeat & create_app)
 async def run_turn_with_heartbeat(
     engine: ChiefOfStaffEngine,
     gateway: WeComGateway,
@@ -552,8 +559,7 @@ def create_app(
     async def healthz():
         return {"status": "ok", "service": "wechat-ai-assistant", "version": "3.0.0"}
 
-    # --- WeCom callback routes ---
-
+    # region 【第 5A 块】企业微信消息回调路由 (/api/wecom/app|kf/callback)
     @app.get("/api/wecom/app/callback", response_class=PlainTextResponse)
     @app.get("/api/wecom/kf/callback", response_class=PlainTextResponse)
     async def wecom_verify_url(msg_signature: str = "", timestamp: str = "", nonce: str = "", echostr: str = ""):
@@ -590,9 +596,9 @@ def create_app(
         except Exception as exc:
             logging.getLogger("uvicorn.error").warning("WeCom callback POST parse error: %s", type(exc).__name__)
             return PlainTextResponse(content="success", status_code=200)
+    # endregion
 
-    # --- Web UI & Auth routes ---
-
+    # region 【第 5B 块】驾驶舱首页与微信验证码登录路由 (/, /auth/magic, /api/auth/*)
     @app.get("/", response_class=HTMLResponse)
     async def index_page():
         html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
@@ -647,9 +653,9 @@ def create_app(
     async def logout(response: Response):
         response.delete_cookie(COOKIE_NAME, path="/")
         return {"authenticated": False}
+    # endregion
 
-    # --- Protected Dashboard APIs ---
-
+    # region 【第 5C 块】受保护的驾驶舱任务增删改查与日志抽屉路由 (/api/dashboard/*, /api/items/*)
     @app.get("/api/dashboard/overview", dependencies=[Depends(require_session)])
     async def get_overview():
         ov = store.dashboard_overview(daily_capacity=cfg.daily_capacity_hours)
@@ -782,5 +788,7 @@ def create_app(
             return {"synced": False, "urls": {}}
         urls = await asyncio.to_thread(od_client.sync_all_lists, store)
         return {"synced": True, "urls": urls}
+    # endregion
 
     return app
+# endregion
