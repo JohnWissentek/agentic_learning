@@ -30,6 +30,15 @@
             ]
         },
         {
+            "root": "wechat_AI_assistant/attendance_audit_integration",
+            "pythonVersion": "3.14",
+            "extraPaths": [
+                "wechat_AI_assistant/attendance_audit_integration",
+                "wechat_AI_assistant/attendance_audit_integration/src",
+                "wechat_AI_assistant/attendance_audit_integration/.venv/lib/python3.14/site-packages"
+            ]
+        },
+        {
             "root": "agentic_observability_hub",
             "pythonVersion": "3.12",
             "extraPaths": [

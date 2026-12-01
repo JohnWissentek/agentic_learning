@@ -1,16 +1,22 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/wechat_AI_assistant/chairman_assistant/.venv/bin/python",
+    "python.useEnvironmentsExtension": false,
+    "python.createEnvironment.trigger": "off",
+    "python.testing.promptToConfigure": false,
+    "python-envs.workspaceSearchPaths": [
+        "./.venv",
+        "./wechat_AI_assistant/chairman_assistant/.venv",
+        "./wechat_AI_assistant/attendance_audit_integration/.venv",
+        "./agentic_observability_hub/.venv",
+        "./power_semiconductor_opportunities/.venv",
+        "./Boiler_FBG_Product_RD_Workflow/agentic_workflow/.venv"
+    ],
     "python.venvFolders": [
         ".venv",
-        "wechat_AI_assistant/chairman_assistant/.venv",
-        "wechat_AI_assistant/attendance_audit_integration/.venv",
-        "agentic_observability_hub/.venv",
-        "power_semiconductor_opportunities/.venv",
-        "Boiler_FBG_Product_RD_Workflow/agentic_workflow/.venv"
+        "venv"
     ],
     "python.venvPath": "${workspaceFolder}",
     "python.terminal.activateEnvironment": true,
-    "python.terminal.activateEnvInCurrentTerminal": true,
+    "python.terminal.activateEnvInCurrentTerminal": false,
     "python.analysis.extraPaths": [
         "${workspaceFolder}",
         "${workspaceFolder}/wechat_AI_assistant/chairman_assistant",

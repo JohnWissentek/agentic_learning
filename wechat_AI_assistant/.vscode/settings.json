@@ -1,7 +1,14 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/chairman_assistant/.venv/bin/python",
+    "python.useEnvironmentsExtension": false,
+    "python.createEnvironment.trigger": "off",
+    "python.testing.promptToConfigure": false,
+    "python-envs.workspaceSearchPaths": [
+        "./chairman_assistant/.venv",
+        "./attendance_audit_integration/.venv"
+    ],
     "python.venvPath": "${workspaceFolder}/chairman_assistant",
     "python.terminal.activateEnvironment": true,
+    "python.terminal.activateEnvInCurrentTerminal": false,
     "python.analysis.extraPaths": [
         "${workspaceFolder}/chairman_assistant",
         "${workspaceFolder}/chairman_assistant/src",
