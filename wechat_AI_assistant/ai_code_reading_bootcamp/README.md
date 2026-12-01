@@ -33,6 +33,11 @@
 
 ## 本目录文件清单
 
+- **[study_notes/（📓 个人核心概念学习笔记：随问随记、大白话拆透困惑概念）](study_notes/README.md)**：
+  - [01_彻底搞懂正则表达式_它到底是什么动作.md](study_notes/01_彻底搞懂正则表达式_它到底是什么动作.md)：拆穿“正则”的误译本质——静态模具 + 4 大动态动作（安检比对 / 筛网打捞 / 清洗替换 / 按规律切菜），现场解剖 `xray_code.py` 两句真实正则
+  - [02_面向过程vs面向对象_Python和Go到底算哪一种.md](study_notes/02_面向过程vs面向对象_Python和Go到底算哪一种.md)：用“SOP工序清单 vs 建部门设岗位”讲透面向过程与面向对象，对比 Python 全能双修与 Go 去继承化的轻量 OOP 哲学
+  - [03_语法树AST与字节码_它们到底怎么变成CPU执行的机器码.md](study_notes/03_语法树AST与字节码_它们到底怎么变成CPU执行的机器码.md)：实测拆解语法树与 18 字节真实字节码，揭秘 Python 虚拟机查表触发预制 C 机器码的底层机制及 AOT/解释器/JIT 三大流派对比
+  - [04_编程语言如何管理和使用内存_从栈堆分区到垃圾回收.md](study_notes/04_编程语言如何管理和使用内存_从栈堆分区到垃圾回收.md)：用“4 层办公楼（代码区/全局区/栈桌面/堆仓库）”讲透编译期与执行期内存分配、Python 贴便签机制、C/Python/Go/Rust 四大内存回收门派与线上避坑指南
 - **[code_fundamentals_and_code_book/（🔥强烈推荐先看！计算机与编程底层内功心法 + 《编码》核心精粹 5 篇）](code_fundamentals_and_code_book/README.md)**：
   - [01_编程语言造词法与英文缩写潜规则.md](code_fundamentals_and_code_book/01_编程语言造词法与英文缩写潜规则.md)：揭秘程序员 50 年祖传的「留头砍尾」「抽干元音」「看长相知身份」与「5 大动词门派」
   - [02_Python解释器与编译器工作原理_代码是怎么跑起来的.md](code_fundamentals_and_code_book/02_Python解释器与编译器工作原理_代码是怎么跑起来的.md)：看穿切词（Lexer）→ 语法树（AST）→ 字节码（Bytecode）→ 调用栈（Call Stack）四道工序
