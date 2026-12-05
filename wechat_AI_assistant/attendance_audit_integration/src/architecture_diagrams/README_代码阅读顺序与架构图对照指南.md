@@ -7,6 +7,8 @@
 | **图 1：标准分层软件架构全景图** | 覆盖全部 32 个源码模块与外部系统边界，看清“谁调用谁、哪 5.2% 是最关键的红区代码” | [软件架构全景图.drawio](./attendance_audit_软件架构全景图.drawio) | [软件架构全景图.pdf](./attendance_audit_软件架构全景图.pdf) | [软件架构全景图.png](./attendance_audit_软件架构全景图.png) |
 | **图 2：OMG UML 2.5 行为状态机与流程图** | 严格遵循 OMG UML 2.5 状态机标准，看清“程序从启动到发完邮件每一步怎么流转、怎么防死循环、怎么保安全” | [UML25_状态机与流程图.drawio](./attendance_audit_UML25_状态机与流程图.drawio) | [UML25_状态机与流程图.pdf](./attendance_audit_UML25_状态机与流程图.pdf) | [UML25_状态机与流程图.png](./attendance_audit_UML25_状态机与流程图.png) |
 
+> **配套必读**：想先弄懂“为什么同时有 `cli.py` 和 `main.py`、为什么用外部定时任务、哪些是现役主力/哪些是历史包袱、如何做极简瘦身”，请先看 [架构设计决策白话说明.md](./%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%86%B3%E7%AD%96%E7%99%BD%E8%AF%9D%E8%AF%B4%E6%98%8E.md)。
+
 > **如何随时重绘**：两张图由脚本 [tools/gen_architecture_diagrams.py](../../tools/gen_architecture_diagrams.py) 自动统计实时行数并生成。改完代码后在 `attendance_audit_integration` 根目录执行：
 > ```bash
 > python3 tools/gen_architecture_diagrams.py
